@@ -537,7 +537,7 @@
             touch $out
           '';
 
-      resyntaxSource = "https://github.com/jackfirth/resyntax.git#40f3497321f8590eb6a0b7c7984a9116323b7ebf";
+      resyntaxSource = "https://github.com/bkc39/resyntax.git#f6f1c61a90ca472bc95f2ffedf4d8a1f5477f951";
 
       # PLTUSERHOME lives outside $PWD and is keyed on the checkout's path:
       # raco refuses a --link target inside a collects dir, and worktrees
