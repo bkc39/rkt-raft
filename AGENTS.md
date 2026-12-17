@@ -893,13 +893,12 @@ The `resyntax` gate runs `scripts/resyntax.sh` with no argument, which
 analyzes only what the branch changes: after a `git fetch`, its base is
 `git merge-base HEAD origin/<base>`, `<base>` being the PR's base branch from
 `gh pr view`, or `master` when there is no PR or `gh` fails. On a stacked
-branch, `origin/master` would re-analyze every leg below it. A green run
-records a key in `/var/tmp/rkt-raft-resyntax-cache/`: the sha-256 of the
-base, `git diff <base> -- '*.rkt' '*.scrbl'` (the working tree included),
-the installed Resyntax checksum and the script itself. A run whose key is
-recorded prints `resyntax: unchanged since a green run` and exits 0;
-`RESYNTAX_NO_CACHE=1` forces the analysis. An explicit base, as CI passes,
-always runs in full and records nothing.
+branch, `origin/master` would re-analyze every leg below it. It compiles the
+changed files, then analyzes `RESYNTAX_JOBS` at a time (default 6, or fewer
+cores). Outside CI, a file unchanged since an earlier run is skipped, through
+the cache in `~/.cache/resyntax` that every checkout shares. The cache misses
+a change to a macro that an unchanged file uses; `RESYNTAX_NO_CACHE=1` or CI
+runs without it.
 
 `nix flake check` runs seventeen checks: `shim` (build plus both gtest
 binaries), `shim-sanitizers` (both gtest binaries under ASAN and UBSAN),
@@ -929,7 +928,7 @@ gates' own tests), `no-syntax-rule`, `no-raw-malloc`,
 | shellcheck | shell scripts | treefmt | by hand |
 | actionlint (`.github/actionlint.yaml`) | workflows, including the shell in their `run:` steps | treefmt | by hand; move a long `run:` script into `scripts/` |
 | raco review, with `lint/` | Racket lint: unused and shadowed bindings, require order, unbound names, in `raft/`, `downstream/`, `lint/`, `scripts/` and `bench/` | flake check `racket-review`; CI "Format and lint"; pre-push `review` (`scripts/review.sh`) | by hand; `;; noqa` only as below |
-| Resyntax, default rules (pinned `40f3497`) | refactoring suggestions in `.rkt` files changed since the base | CI "Resyntax lint"; gate `resyntax` (`scripts/resyntax.sh`) | `resyntax fix --local-git-repository . origin/master`, then `nix fmt` |
+| Resyntax, default rules (pinned in `flake.nix`) | refactoring suggestions in `.rkt` files changed since the base | CI "Resyntax lint"; gate `resyntax` (`scripts/resyntax.sh`) | `resyntax fix --local-git-repository . origin/master`, then `nix fmt` |
 | Resyntax, bkc-style rules | the owner's style suite from the racket-dev plugin | locally, before a push | as above |
 | `raco setup --check-pkg-deps --unused-pkg-deps` | `raft/info.rkt`'s dependencies, missing and unused | flake check `racket` | edit `deps` and `build-deps` |
 | grep gates | `define-syntax-rule`/`syntax-rules`; raw `malloc`/`free` outside `resource.rkt` (`raft/`, `downstream/`, `lint/`, `scripts/`) | flake checks; CI "Format and lint"; pre-push | rules 6 and 7 |
@@ -983,8 +982,9 @@ gates' own tests), `no-syntax-rule`, `no-raw-malloc`,
   `info.rkt` files and re-export facades. Test data that is quoted code lives
   in a `.rktd` fixture, which review does not read.
 - **Resyntax** exits 0 with findings; `scripts/resyntax.sh` greps for
-  `resyntax: .*\.rkt:N:N [` and fails. The pin `40f3497` was upstream HEAD on
-  2026-10-01. CI runs the default rules only. The bkc-style rules live in the
+  `resyntax: .*\.rkt:N:N [` and fails. The pin is branch `fast` of
+  bkc39/resyntax: upstream, faster, with `--jobs`, `--cache` and `--make`. CI
+  runs the default rules only. The bkc-style rules live in the
   racket-dev plugin, which has no remote yet; publishing it is the owner's
   decision, so the rules are not vendored here. Run them locally with the
   plugin's `resyntax/bkc-style` package linked into the dev shell's
