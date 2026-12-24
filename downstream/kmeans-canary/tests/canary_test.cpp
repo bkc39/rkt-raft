@@ -69,6 +69,11 @@ TEST(Abi, TheCanaryAcceptsTheShimItWasBuiltWith) {
             "RAFT: built against 26.12.00, but libraftrkt has 26.10.00; "
             "build both against the same rapids package set");
   EXPECT_EQ(kc_last_error_kind(), RR_ERROR_LOGIC);
+  forged = *rr_abi();
+  forged.abi_version = 1;
+  EXPECT_EQ(outcome(kc_check_abi(&forged)),
+            "ABI version: built against 2, but libraftrkt has 1; "
+            "build both against the same rapids package set");
 }
 
 struct blob_run {

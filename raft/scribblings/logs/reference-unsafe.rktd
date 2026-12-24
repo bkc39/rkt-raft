@@ -377,8 +377,8 @@
  ""
  "")
 ((raft-abi-pointer) (values "#<cpointer>\n") "" "")
-((ptr-ref (raft-abi-pointer) _int32 0) (values "1\n") "" "")
-((raft-abi-version (raft-abi)) (values "1\n") "" "")
+((ptr-ref (raft-abi-pointer) _int32 0) (values "2\n") "" "")
+((raft-abi-version (raft-abi)) (values "2\n") "" "")
 ((check 'kmeans-canary (lambda () (kc-check-abi (raft-abi-pointer))))
  (values)
  ""

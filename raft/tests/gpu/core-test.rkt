@@ -184,7 +184,7 @@
 (test-case "raft-abi describes the headers the shim was compiled against"
   (define abi (raft-abi))
   (check-pred raft-abi? abi)
-  (check-equal? (raft-abi-version abi) 1)
+  (check-equal? (raft-abi-version abi) 2)
   (check-equal? (raft-abi-raft abi) (raft-version))
   (check-equal? (raft-abi-rmm abi) "26.12.00")
   (check-equal? (raft-abi-cccl abi) "3.6.0")
@@ -199,19 +199,19 @@
 (test-case "raft-abi prints its fields"
   (check-equal? (format "~a" (raft-abi))
                 (format (string-append "#<raft-abi raft 26.12.00 rmm 26.12.00 cccl 3.6.0"
-                                       " cuda-runtime 13.2 version 1 resource-types 23"
+                                       " cuda-runtime 13.2 version 2 resource-types 23"
                                        " handle-size ~a>")
                         (raft-abi-handle-size (raft-abi))))
   (check-equal? (format "~s" (raft-abi)) (format "~a" (raft-abi))))
 
 (test-case "struct-copy changes one field and equal? sees it"
   (define abi (raft-abi))
-  (define newer (struct-copy raft-abi abi [raft "26.10.00"]))
-  (check-pred raft-abi? newer)
-  (check-equal? (raft-abi-raft newer) "26.10.00")
-  (check-equal? (raft-abi-rmm newer) (raft-abi-rmm abi))
-  (check-false (equal? newer abi))
-  (check-equal? (struct-copy raft-abi newer [raft (raft-abi-raft abi)]) abi))
+  (define other (struct-copy raft-abi abi [raft "26.10.00"]))
+  (check-pred raft-abi? other)
+  (check-equal? (raft-abi-raft other) "26.10.00")
+  (check-equal? (raft-abi-rmm other) (raft-abi-rmm abi))
+  (check-false (equal? other abi))
+  (check-equal? (struct-copy raft-abi other [raft (raft-abi-raft abi)]) abi))
 
 (test-case "the raft-abi pattern takes any subset of the fields by keyword"
   (match-define (raft-abi #:raft raft #:cccl cccl) (raft-abi))

@@ -51,7 +51,7 @@
 (define-runtime-path staged-dir "../../native-libs")
 (define-runtime-path raft-info "../../info.rkt")
 
-(define abi-version 1)
+(define abi-version 2)
 
 (define (library-abi-version library)
   (define tag (get-ffi-obj "rr_abi" library (_fun -> _pointer) (lambda () #f)))

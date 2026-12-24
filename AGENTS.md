@@ -81,8 +81,10 @@ shim/                         libraftrkt: C++20 over RAFT's headers (CMake, g++;
                                 downstream that fills deposits (rr_probe_deposit, and
                                 CSR deposits in csr.cpp: rr_probe_deposit_csr);
                                 and the loader fixtures: libraftrkt_stale_abi (the next
-                                ABI version), libraftrkt_abi_only (this ABI version and
-                                no other export), libraftrkt_null_abi (rr_abi is NULL)
+                                ABI version), libraftrkt_abi_1 (ABI version 1, as raft
+                                0.3 published), libraftrkt_abi_only (this ABI version
+                                and no other export), libraftrkt_null_abi (rr_abi is
+                                NULL)
 raft/                         the Racket package and collection
   main.rkt core.rkt           the public surface
   private/foreign/*.rkt       FFI bindings, one module per shim header
@@ -624,8 +626,8 @@ plans/scoping-plan.md         the approved plan (revision 5), as Markdown
   first field and refuses anything but `abi-version` (the Racket side's one
   copy of `RR_ABI_VERSION`; the load itself ties the two), a library with no
   `rr_abi`, or one whose `rr_abi` returns NULL, before any `define-raft`
-  resolves a symbol. Every library built so far reports ABI 1, so the
-  handshake alone cannot catch a stale one: `define-raft`'s
+  resolves a symbol. Additions do not change the ABI version, so the
+  handshake alone cannot catch every stale library: `define-raft`'s
   `#:default-make-fail` refuses a missing export at once, naming the binding
   as one a libraftrkt older than this raft lacks (a per-binding `#:make-fail`
   or `#:fail` would opt that binding out, so none has one). Every load failure
@@ -1347,9 +1349,11 @@ gates' own tests), `no-syntax-rule`, `no-raw-malloc`,
 
 ## The frozen downstream interface
 
-Frozen at ABI version 1 (`RR_ABI_VERSION`, `raft-abi-version`) by
-L1d. A change to anything in this list is a new ABI version, and the k-means
-canary changes with it in the same pull request:
+Frozen at ABI version 2 (`RR_ABI_VERSION`, `raft-abi-version`). L1d froze
+version 1; version 2 (#7) is for RAPIDS 26.12, where RAFT's streams became
+`cuda::stream_ref`, so `sync_guard` takes one and no longer an
+`rmm::cuda_stream_view`. A change to anything in this list is a new ABI
+version, and the k-means canary changes with it in the same pull request:
 
 - **C:** `rr_view` (152 bytes, its field offsets pinned by
   `tests/c_api_compile_test.c`), `RR_MAX_RANK`, the `RR_DTYPE_*` and
@@ -1365,7 +1369,7 @@ canary changes with it in the same pull request:
   `vector_view`, `has_layout`, `canonical_strides`, `dtype_code`,
   `dtype_name`, `any_extent`, `handle_of`, `device_of`,
   `require_on_device`). Only the four dtype codes of today are frozen; cuVS's
-  int8, uint8 and half arrays need new codes and so ABI version 2 (#8).
+  int8, uint8 and half arrays need new codes and so a new ABI version (#8).
 - **Racket** (`raft/unsafe`): `resources->handle-pointer`,
   `with-array-views` (with its `#:resources [handle r]` clause),
   `status-checker`, `raft-abi-pointer`; `core-test.rkt` pins the export set.
@@ -1376,7 +1380,7 @@ canary changes with it in the same pull request:
   `deposit->list`. A downstream
   detects them by requiring `("raft" #:version "0.2")` or with
   `__has_include(<raftrkt/deposit.hpp>)`; a later change to `rr_deposit`'s
-  layout is version 2.
+  layout is a new ABI version.
 - **Additions at version 1 (#32):** `raftrkt/job.h` (`rr_job_outcome`, 4104
   bytes, its offsets pinned by `tests/c_api_compile_test.c`;
   `RR_JOB_MESSAGE_BYTES`; `rr_job_fn`), `raftrkt/job.hpp` (`run_job`,

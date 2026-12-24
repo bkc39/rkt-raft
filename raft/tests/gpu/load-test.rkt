@@ -239,19 +239,26 @@
 
 (test-host-probe "a library of another ABI version is refused with both versions and its path"
   (define o (load-outcome #:staged (link-library (probe-fixture "libraftrkt_stale_abi.so"))))
-  (check-regexp-match #rx"^raft: libraftrkt has ABI version 2, but this raft needs ABI version 1\n"
+  (check-regexp-match #rx"^raft: libraftrkt has ABI version 3, but this raft needs ABI version 2\n"
+                      (outcome-message o))
+  (check-regexp-match (path-line "found in" (outcome-staged o)) (outcome-message o))
+  (check-regexp-match #rx"reinstall raft" (outcome-message o)))
+
+(test-host-probe "a library of ABI version 1, as raft 0.3 published, is refused"
+  (define o (load-outcome #:staged (link-library (probe-fixture "libraftrkt_abi_1.so"))))
+  (check-regexp-match #rx"^raft: libraftrkt has ABI version 1, but this raft needs ABI version 2\n"
                       (outcome-message o))
   (check-regexp-match (path-line "found in" (outcome-staged o)) (outcome-message o))
   (check-regexp-match #rx"reinstall raft" (outcome-message o)))
 
 (test-host-probe "a library with no rr_abi is refused before define-raft resolves a symbol"
   (define o (load-outcome #:staged (link-library probe-path)))
-  (check-regexp-match #rx"^raft: libraftrkt has no ABI version, but this raft needs ABI version 1\n"
+  (check-regexp-match #rx"^raft: libraftrkt has no ABI version, but this raft needs ABI version 2\n"
                       (outcome-message o)))
 
 (test-host-probe "an rr_abi that returns NULL is no ABI version"
   (define o (load-outcome #:staged (link-library (probe-fixture "libraftrkt_null_abi.so"))))
-  (check-regexp-match #rx"^raft: libraftrkt has no ABI version, but this raft needs ABI version 1\n"
+  (check-regexp-match #rx"^raft: libraftrkt has no ABI version, but this raft needs ABI version 2\n"
                       (outcome-message o)))
 
 (test-host-probe "a library of this ABI version that lacks an export is named older than raft"

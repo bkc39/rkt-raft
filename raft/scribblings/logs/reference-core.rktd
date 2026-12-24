@@ -229,7 +229,7 @@
  "")
 ((raft-abi)
  (values
-  "#<raft-abi raft 26.12.00 rmm 26.12.00 cccl 3.6.0 cuda-runtime 13.2 version 1 resource-types 23 handle-size 32>\n")
+  "#<raft-abi raft 26.12.00 rmm 26.12.00 cccl 3.6.0 cuda-runtime 13.2 version 2 resource-types 23 handle-size 32>\n")
  ""
  "")
 ((match-define (raft-abi #:raft raft #:cuda-runtime cuda-runtime) (raft-abi))
@@ -283,7 +283,7 @@
  "")
 ((define abi (raft-abi)) (values "") "" "")
 ((raft-abi? abi) (values "#t\n") "" "")
-((raft-abi-version abi) (values "1\n") "" "")
+((raft-abi-version abi) (values "2\n") "" "")
 ((raft-abi-cuda-runtime abi) (values "\"13.2\"\n") "" "")
 ((equal? abi (raft-abi)) (values "#t\n") "" "")
 ((equal? abi (struct-copy raft-abi abi (rmm "26.10.00")))

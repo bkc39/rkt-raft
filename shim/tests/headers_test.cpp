@@ -91,9 +91,9 @@ TEST(AbiHeader, TheFirstDifferenceIsNamed) {
   EXPECT_EQ(compared(tag),
             "RAFT: built against 26.12.00, but libraftrkt has 26.10.00");
   tag = raftrkt::compiled_abi();
-  tag.abi_version = 2;
+  tag.abi_version = 3;
   EXPECT_EQ(compared(tag),
-            "ABI version: built against 1, but libraftrkt has 2");
+            "ABI version: built against 2, but libraftrkt has 3");
   tag = raftrkt::compiled_abi();
   tag.rmm_patch = 1;
   EXPECT_EQ(compared(tag),

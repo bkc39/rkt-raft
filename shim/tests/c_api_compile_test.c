@@ -11,7 +11,7 @@ _Static_assert(offsetof(rr_view, strides) == 88, "strides follow shape");
 _Static_assert(RR_MAX_RANK == 8, "RR_MAX_RANK is 8");
 _Static_assert(sizeof(rr_abi_tag) == 56, "rr_abi_tag is 56 bytes");
 _Static_assert(offsetof(rr_abi_tag, handle_size) == 48, "handle_size last");
-_Static_assert(RR_ABI_VERSION == 1, "the frozen interface is ABI version 1");
+_Static_assert(RR_ABI_VERSION == 2, "the frozen interface is ABI version 2");
 _Static_assert(sizeof(rr_deposit) == 1256, "rr_deposit is 1256 bytes");
 _Static_assert(offsetof(rr_deposit, device) == 8, "device follows handle");
 _Static_assert(offsetof(rr_deposit, state) == 12, "state follows device");

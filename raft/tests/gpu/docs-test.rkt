@@ -37,7 +37,7 @@
 (test-case "reference: raft-abi"
   (check-equal? (format "~a" (raft-abi))
                 (string-append "#<raft-abi raft 26.12.00 rmm 26.12.00 cccl 3.6.0 cuda-runtime 13.2"
-                               " version 1 resource-types 23 handle-size 32>"))
+                               " version 2 resource-types 23 handle-size 32>"))
   (match-define (raft-abi #:raft raft #:cuda-runtime cuda-runtime) (raft-abi))
   (check-equal? (list raft cuda-runtime) '("26.12.00" "13.2"))
   (define (support-status abi)
@@ -64,7 +64,7 @@
                 "raft=26.12.00 rmm=26.12.00 cccl=3.6.0")
   (define abi (raft-abi))
   (check-pred raft-abi? abi)
-  (check-equal? (raft-abi-version abi) 1)
+  (check-equal? (raft-abi-version abi) 2)
   (check-equal? (raft-abi-cuda-runtime abi) "13.2")
   (check-true (equal? abi (raft-abi)))
   (check-false (equal? abi (struct-copy raft-abi abi [rmm "26.10.00"]))))
