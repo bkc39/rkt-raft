@@ -224,7 +224,7 @@
                           #:resource-types resource-types
                           #:handle-size handle-size)
     (raft-abi))
-  (check-equal? (list version rmm cuda-runtime resource-types) '(1 "26.12.00" "13.2" 23))
+  (check-equal? (list version rmm cuda-runtime resource-types) '(2 "26.12.00" "13.2" 23))
   (check-equal? handle-size (raft-abi-handle-size (raft-abi)))
   (check-true (match (raft-abi)
                 [(raft-abi) #t]))
