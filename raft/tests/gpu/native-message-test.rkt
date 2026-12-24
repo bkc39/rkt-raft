@@ -20,10 +20,12 @@
 
 (define (check-backtrace-logged result)
   (match-define (list message log) result)
-  (check-regexp-match #px"^demo: RAFT failure at file=\\S+ line=[0-9]+: token 7$" message)
+  (check-regexp-match
+   #px"^demo: RAFT failure at file=\\S+ line=[0-9]+ function=[^\n]*rr_probe_raft_fail[^\n]*: token 7$"
+   message)
   (match-define (list (list 'debug 'raft text)) log)
   (check-regexp-match
-   #px"^raft: demo: RAFT failure at file=\\S+ line=[0-9]+: token 7\nObtained [0-9]+ stack frames\n#1 in "
+   #px"^raft: demo: RAFT failure at file=\\S+ line=[0-9]+ function=[^\n]*rr_probe_raft_fail[^\n]*: token 7\nObtained [0-9]+ stack frames\n#1 in "
    text))
 
 (for ([call (in-list `(("a short call" . ,(lambda ()

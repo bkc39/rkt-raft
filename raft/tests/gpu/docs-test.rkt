@@ -16,33 +16,33 @@
                   raft-version))
 
 (test-case "getting started: the first program and the stack report"
-  (check-equal? (raft-version) "26.08.00")
+  (check-equal? (raft-version) "26.12.00")
   (match-define (raft-abi #:raft raft #:rmm rmm #:cccl cccl #:cuda-runtime cuda-runtime) (raft-abi))
   (check-equal? (with-output-to-string
                  (lambda ()
                    (printf "raft ~a\nrmm ~a\ncccl ~a\ncuda-runtime ~a\n" raft rmm cccl cuda-runtime)))
-                "raft 26.08.00\nrmm 26.08.00\ncccl 3.4.3\ncuda-runtime 13.2\n"))
+                "raft 26.12.00\nrmm 26.12.00\ncccl 3.6.0\ncuda-runtime 13.2\n"))
 
 (test-case "reference: raft-version"
   (match-define (list year month _) (map string->number (string-split (raft-version) ".")))
-  (check-equal? (list year month) '(26 8))
-  (check-true (>= (+ (* 100 year) month) 2608))
+  (check-equal? (list year month) '(26 12))
+  (check-true (>= (+ (* 100 year) month) 2612))
   (define (require-raft-release! wanted)
     (unless (string=? (raft-version) wanted)
       (error 'my-pipeline "built for RAFT ~a, but this is RAFT ~a" wanted (raft-version))))
-  (check-pred void? (require-raft-release! "26.08.00"))
-  (check-exn #rx"^my-pipeline: built for RAFT 26.10.00, but this is RAFT 26.08.00$"
+  (check-pred void? (require-raft-release! "26.12.00"))
+  (check-exn #rx"^my-pipeline: built for RAFT 26.10.00, but this is RAFT 26.12.00$"
              (lambda () (require-raft-release! "26.10.00"))))
 
 (test-case "reference: raft-abi"
   (check-equal? (format "~a" (raft-abi))
-                (string-append "#<raft-abi raft 26.08.00 rmm 26.08.00 cccl 3.4.3 cuda-runtime 13.2"
-                               " version 1 resource-types 22 handle-size 32>"))
+                (string-append "#<raft-abi raft 26.12.00 rmm 26.12.00 cccl 3.6.0 cuda-runtime 13.2"
+                               " version 1 resource-types 23 handle-size 32>"))
   (match-define (raft-abi #:raft raft #:cuda-runtime cuda-runtime) (raft-abi))
-  (check-equal? (list raft cuda-runtime) '("26.08.00" "13.2"))
+  (check-equal? (list raft cuda-runtime) '("26.12.00" "13.2"))
   (define (support-status abi)
     (match abi
-      [(raft-abi #:raft "26.08.00") 'supported]
+      [(raft-abi #:raft "26.12.00") 'supported]
       [(raft-abi #:raft other) (list 'untested other)]))
   (check-equal? (support-status (raft-abi)) 'supported)
   (check-equal? (support-status (struct-copy raft-abi (raft-abi) [raft "26.10.00"]))
@@ -61,7 +61,7 @@
   (check-equal? (abi-mismatches (struct-copy raft-abi (raft-abi) [handle-size 40])) '(handle-size))
   (check-equal? (match-let ([(raft-abi #:raft raft #:rmm rmm #:cccl cccl) (raft-abi)])
                   (format "raft=~a rmm=~a cccl=~a" raft rmm cccl))
-                "raft=26.08.00 rmm=26.08.00 cccl=3.4.3")
+                "raft=26.12.00 rmm=26.12.00 cccl=3.6.0")
   (define abi (raft-abi))
   (check-pred raft-abi? abi)
   (check-equal? (raft-abi-version abi) 1)

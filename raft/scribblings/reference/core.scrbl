@@ -384,7 +384,7 @@ A negative or non-real value is refused:
 @defproc[(raft-version) string?]{
 
 Returns the RAFT release the native library was built against, as year, month
-and patch: @racket["26.08.00"] is August 2026.
+and patch: @racket["26.12.00"] is December 2026.
 
 @examples[#:eval ev
 (raft-version)
@@ -396,7 +396,7 @@ Comparing releases numerically:
 (match-define (list year month _)
   (map string->number (string-split (raft-version) ".")))
 (list year month)
-(>= (+ (* 100 year) month) 2608)
+(>= (+ (* 100 year) month) 2612)
 ]
 
 Refusing to start on another release:
@@ -406,7 +406,7 @@ Refusing to start on another release:
   (unless (string=? (raft-version) wanted)
     (error 'my-pipeline "built for RAFT ~a, but this is RAFT ~a"
            wanted (raft-version))))
-(require-raft-release! "26.08.00")
+(require-raft-release! "26.12.00")
 (eval:error (require-raft-release! "26.10.00"))
 ]}
 
@@ -444,7 +444,7 @@ A program tested on one release can say so on another:
 @examples[#:eval ev #:label #f
 (define (support-status abi)
   (match abi
-    [(raft-abi #:raft "26.08.00") 'supported]
+    [(raft-abi #:raft "26.12.00") 'supported]
     [(raft-abi #:raft other) (list 'untested other)]))
 (support-status (raft-abi))
 (support-status (struct-copy raft-abi (raft-abi) [raft "26.10.00"]))
@@ -495,7 +495,7 @@ The predicate and the fields of an ABI tag, a transparent structure:
                    the previous one})
        (list @racket[raft] @elem{the RAFT release, as @racket[raft-version] returns it})
        (list @racket[rmm] "the RMM release, in the same form")
-       (list @racket[cccl] @elem{the CCCL release, for example @racket["3.4.3"]})
+       (list @racket[cccl] @elem{the CCCL release, for example @racket["3.6.0"]})
        (list @racket[cuda-runtime]
              "the CUDA runtime the native library was compiled with, major.minor")
        (list @racket[resource-types]

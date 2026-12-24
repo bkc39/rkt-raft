@@ -1,4 +1,4 @@
-((raft-version) (values "\"26.08.00\"\n") "" "")
+((raft-version) (values "\"26.12.00\"\n") "" "")
 ((match-define
   (raft-abi #:raft raft #:rmm rmm #:cccl cccl #:cuda-runtime cuda-runtime)
   (raft-abi))
@@ -12,6 +12,6 @@
   cccl
   cuda-runtime)
  (values "")
- "raft 26.08.00\nrmm 26.08.00\ncccl 3.4.3\ncuda-runtime 13.2\n"
+ "raft 26.12.00\nrmm 26.12.00\ncccl 3.6.0\ncuda-runtime 13.2\n"
  "")
 ((device-count) (values "1\n") "" "")

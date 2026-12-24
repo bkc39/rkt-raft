@@ -763,7 +763,7 @@ The C side is the public C headers of @tt{libraftrkt} (@tt{core.h},
 two header-only C++ helpers, shipped with a CMake package
 (@tt{find_package(raftrkt)} defines @tt{raftrkt::headers}, which links
 @tt{raft::raft}). A downstream library compiles against them and the same
-RAPIDS 26.08 libraries and headers as @tt{libraftrkt}, and does not link
+RAPIDS 26.12 libraries and headers as @tt{libraftrkt}, and does not link
 @tt{libraftrkt}.
 
 @bold{The handle.} @tt{int rr_resources_handle(rr_resources* resources,

@@ -179,17 +179,17 @@
   (check-true (loads-math? 'raft/compat)))
 
 (test-case "raft-version names the pinned RAFT release"
-  (check-equal? (raft-version) "26.08.00"))
+  (check-equal? (raft-version) "26.12.00"))
 
 (test-case "raft-abi describes the headers the shim was compiled against"
   (define abi (raft-abi))
   (check-pred raft-abi? abi)
   (check-equal? (raft-abi-version abi) 1)
   (check-equal? (raft-abi-raft abi) (raft-version))
-  (check-equal? (raft-abi-rmm abi) "26.08.00")
-  (check-equal? (raft-abi-cccl abi) "3.4.3")
+  (check-equal? (raft-abi-rmm abi) "26.12.00")
+  (check-equal? (raft-abi-cccl abi) "3.6.0")
   (check-equal? (raft-abi-cuda-runtime abi) "13.2")
-  (check-equal? (raft-abi-resource-types abi) 22)
+  (check-equal? (raft-abi-resource-types abi) 23)
   (check-pred exact-positive-integer? (raft-abi-handle-size abi)))
 
 (test-case "raft-abi is the same value every time"
@@ -198,8 +198,8 @@
 
 (test-case "raft-abi prints its fields"
   (check-equal? (format "~a" (raft-abi))
-                (format (string-append "#<raft-abi raft 26.08.00 rmm 26.08.00 cccl 3.4.3"
-                                       " cuda-runtime 13.2 version 1 resource-types 22"
+                (format (string-append "#<raft-abi raft 26.12.00 rmm 26.12.00 cccl 3.6.0"
+                                       " cuda-runtime 13.2 version 1 resource-types 23"
                                        " handle-size ~a>")
                         (raft-abi-handle-size (raft-abi))))
   (check-equal? (format "~s" (raft-abi)) (format "~a" (raft-abi))))
@@ -215,7 +215,7 @@
 
 (test-case "the raft-abi pattern takes any subset of the fields by keyword"
   (match-define (raft-abi #:raft raft #:cccl cccl) (raft-abi))
-  (check-equal? (list raft cccl) '("26.08.00" "3.4.3"))
+  (check-equal? (list raft cccl) '("26.12.00" "3.6.0"))
   (match-define (raft-abi #:version version
                           #:raft _
                           #:rmm rmm
@@ -224,12 +224,12 @@
                           #:resource-types resource-types
                           #:handle-size handle-size)
     (raft-abi))
-  (check-equal? (list version rmm cuda-runtime resource-types) '(1 "26.08.00" "13.2" 22))
+  (check-equal? (list version rmm cuda-runtime resource-types) '(1 "26.12.00" "13.2" 23))
   (check-equal? handle-size (raft-abi-handle-size (raft-abi)))
   (check-true (match (raft-abi)
                 [(raft-abi) #t]))
   (check-equal? (match (struct-copy raft-abi (raft-abi) [raft "26.10.00"])
-                  [(raft-abi #:raft "26.08.00") 'this-release]
+                  [(raft-abi #:raft "26.12.00") 'this-release]
                   [(raft-abi #:raft other) other])
                 "26.10.00")
   (check-false (match 'not-a-tag
