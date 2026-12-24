@@ -4,7 +4,8 @@ Racket bindings to [NVIDIA RAFT](https://github.com/rapidsai/raft): CUDA device
 arrays and primitives, and the base for Racket cuML bindings.
 
 Linux on x86-64 with an NVIDIA GPU (compute capability 7.5 or newer), a
-CUDA 13 driver (release 580 or newer) and Racket 9.3:
+CUDA 13 driver (release 580 or newer; RAPIDS 26.12 is tested on release 595)
+and Racket 9.3:
 
 ```bash
 raco pkg install raft
@@ -44,7 +45,11 @@ headers and `find_package(raftrkt)`), `packages.shim` (`libraftrkt`) and
 outside this repository takes the flake as an input and uses them. The
 canary's derivation, `kmeansCanary` in `flake.nix`, is the pattern, and
 `downstream/kmeans-canary/` a minimal cuML binding on the frozen interface in
-`raft/unsafe`:
+`raft/unsafe`.
+
+A binding that uses cuVS or cuML also needs the driver's `libnvidia-gpucomp`,
+which raft alone does not. With driver 595 on Ubuntu it is in the package
+`libnvidia-gl-595`, which the headless driver packages do not pull in.
 
 ```bash
 nix build --max-jobs 1 --cores 4 .#kmeans-canary

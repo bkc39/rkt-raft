@@ -15,7 +15,8 @@ checked the GPU stack under it.
        fallback.}
  @item{@bold{An NVIDIA GPU of compute capability 7.5 or newer}, the
        architectures RAPIDS supports.}
- @item{@bold{An NVIDIA driver for CUDA 13}, release 580 or newer.}
+ @item{@bold{An NVIDIA driver for CUDA 13}, release 580 or newer; RAPIDS
+       26.12 is tested on release 595.}
  @item{@bold{glibc 2.28} or later.}
  @item{@bold{Racket 9.3} or later.}]
 
