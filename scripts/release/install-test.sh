@@ -109,6 +109,8 @@ case $phase in
   gpu)
     echo /host-nvidia >/etc/ld.so.conf.d/host-nvidia.conf
     ldconfig
+    driver=$(readlink -f /host-nvidia/libcuda.so.1)
+    say "NVIDIA driver ${driver#*.so.}"
     prepare
     serve_native
     raco pkg config --set --scope installation catalogs "file://$catalog" "${catalogs[@]}"
@@ -116,8 +118,9 @@ case $phase in
     export RAFT_CUDA_WHEEL_URL_BASE="file://${wheel%/*}"
     unset LD_LIBRARY_PATH RAFT_KMEANS_CANARY RAFT_DOCS
     install_raft "$work/install.log" --auto raft
+    release_want_raft "$(racket -l racket/base -l raft -e '(display (raft-version))')"
     racket -l racket/base -l raft \
-      -e '(printf "install test (gpu): raft ~a, native ~a, devices ~a\n" (raft-version) (dynamic-require (quote raft-x86_64-linux) (quote native-libs-dir)) (device-count))'
+      -e '(printf "install test (gpu): RAFT ~a, native ~a, devices ~a\n" (raft-version) (dynamic-require (quote raft-x86_64-linux) (quote native-libs-dir)) (device-count))'
     say "passed"
     ;;
   *)

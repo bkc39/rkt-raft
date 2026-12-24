@@ -377,6 +377,18 @@ fetch_case fetch-no-native 200 "$work/no-native/info.rkt" 1 ""
 grep -qF "has no (define native-version" "$work/fetch-no-native.err" ||
   problem "fetch-native: a missing native-version was not named: $(cat "$work/fetch-no-native.err")"
 
+raft_case() {
+  local wheel=$1 found=$2 want_status=$3 want_err=$4 status=0 err
+  err=$(RELEASE_WHEEL_LIBRAFT="$wheel" && release_want_raft "$found" 2>&1) || status=$?
+  [ "$status" = "$want_status" ] && [ "$err" = "$want_err" ] ||
+    problem "release_want_raft $found for $wheel: exited $status printing '$err', want $want_status and '$want_err'"
+}
+raft_case "$RELEASE_PYPI/libraft_cu13-26.8.0-py3-none-any.whl" 26.08.00 0 ""
+raft_case "$RELEASE_PYPI/libraft_cu13-26.12.0-py3-none-any.whl" 26.08.00 1 \
+  "the installed raft reports RAFT 26.08.00, but RELEASE_WHEEL_LIBRAFT pins 26.12.00"
+raft_case "$RELEASE_PYPI/libraft_cu13-26.12.0-py3-none-any.whl" "" 1 \
+  "the installed raft reports RAFT , but RELEASE_WHEEL_LIBRAFT pins 26.12.00"
+
 for path in "raft/**" "$RELEASE_NATIVE_PACKAGE/**"; do
   grep -qxF "      - $path" "$here/../../.github/workflows/release.yml" ||
     problem "release.yml: no pull_request path $path, which the catalog test installs"

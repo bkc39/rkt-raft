@@ -729,7 +729,8 @@ goes in `tests/gpu/`. `install-test pkg-build` reproduces pkg-build
 (`release.yml`); `install-test gpu` installs raft and the native release on
 the lab GPU without the canary (`gpu.yml`), from the release
 `scripts/release/fetch-native.sh` fetches for raft's `native-version`: a
-404 is a SKIP, any other failure is red.
+404 is a SKIP, any other failure is red. It prints the host's driver version,
+and fails unless `(raft-version)` is the release `RELEASE_WHEEL_LIBRAFT` pins.
 
 **The release build** (#42) is what a catalog install ships; the dev build
 is untouched. Its pins (images, wheels, tools) are in
@@ -746,6 +747,9 @@ requires it, the loader checks it; `package` refuses a mismatch). raft's
 own `version` moves alone. Tag `v<native version>` to draft a native
 release, `v<raft version>` for a raft-only one. When the two are equal, the
 tag drafts the native release. `draft-tag.sh` refuses any other tag.
+The published 0.3 library is RAFT 26.08 at ABI version 1, which the loader now
+refuses: the next release must bump `native-version` (and the package's
+`version`), and until it does `install-test gpu` fails on the fetched 0.3.
 `catalog-test`, in
 `manylinux_2_28` with Racket 9.3 and no nix, serves it and raft from a
 directory catalog ahead of the official ones; what it asserts is in

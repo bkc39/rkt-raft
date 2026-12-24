@@ -71,6 +71,21 @@ release_wheel_version() {
   printf '%s\n' "${name%%-*}"
 }
 
+release_raft_release() {
+  local year month patch
+  IFS=. read -r year month patch < <(release_wheel_version "$RELEASE_WHEEL_LIBRAFT")
+  printf '%02d.%02d.%02d\n' "$((10#$year))" "$((10#$month))" "$((10#$patch))"
+}
+
+release_want_raft() {
+  local want
+  want=$(release_raft_release)
+  [ "$1" = "$want" ] || {
+    echo "the installed raft reports RAFT $1, but RELEASE_WHEEL_LIBRAFT pins $want" >&2
+    return 1
+  }
+}
+
 release_racket_version() {
   local name=${1##*/}
   name=${name#racket-}
