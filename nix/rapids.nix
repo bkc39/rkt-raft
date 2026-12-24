@@ -5,41 +5,43 @@
   unzip,
   autoPatchelfHook,
   symlinkJoin,
+  zlib,
   cudaPackages,
 }:
 
 let
-  version = "26.8.0";
+  version = "26.12.0";
   pypi = "https://files.pythonhosted.org/packages";
 
   wheels = {
     libraft = {
-      url = "${pypi}/15/d1/73884e51dd205cfaf97989df2d50cfda08df0ccca2f18403b36f44325ae2/libraft_cu13-${version}-py3-none-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl";
-      sha256 = "71fdb1987d61f0ecf78771ca6cf363a5b587cc3a7e45808017d3a034f8506b1e";
+      url = "${pypi}/32/13/52e31340afff1bce0092df24089718b60481eacf74ef1b0755d6986d501b/libraft_cu13-${version}-py3-none-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl";
+      sha256 = "e9579f3497f87d906661b6a0697e04e9ed9f489073d234146a241c7f6ad964de";
     };
     librmm = {
-      url = "${pypi}/a0/b6/694ca2f1144ad0de4a66595cbf92c3af677941257c56b8e7c1aa4e5b4b94/librmm_cu13-${version}-py3-none-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl";
-      sha256 = "b99105380532b1176c29ddaf115a4ed38a1c8004e2a12372469cb6dac9b47a24";
+      url = "${pypi}/27/f5/5fc5264d1f9794712f787edcd89f761d191683a1462a6b3933ff035da499/librmm_cu13-${version}-py3-none-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl";
+      sha256 = "51f3a2ae4abc6974d3dbe8e428c90749457e79738d8d95fe2bce00b0a7791fb4";
     };
     rapids_logger = {
-      version = "0.2.3";
-      url = "${pypi}/69/b6/139d9df6d0f7bd289a9a6286cecfff999e41c36865515d7fdb56b7b32a14/rapids_logger-0.2.3-py3-none-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl";
-      sha256 = "7fe67ef4049c5d8ba6154746325dcf7cc0f327f0efa8f2611fc8f64e67510f60";
+      version = "0.3.0";
+      url = "${pypi}/68/3a/78f6245eefe6654b7ec2c8e92f168ee63ec4cfb69c10c4ca71dbeffd9aff/rapids_logger-0.3.0-py3-none-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl";
+      sha256 = "9d9094dd241c4e0f2d0c3bad448871e62f9b915e1ef65db41b0a1cf4473b1066";
     };
     libcuml = {
-      url = "${pypi}/24/11/ac6e36e5b54f748c4dbc499013a03d87fb62a217d0d40657bfed944cda6a/libcuml_cu13-${version}-py3-none-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl";
-      sha256 = "ac125ac6a279c59e932faac87b88eda06561d5ea68de0ba2893492e7f3599652";
+      url = "${pypi}/18/db/0bebf497872b193423bc03146a316f3251ea5214e5dc55de7dedd72911b4/libcuml_cu13-${version}-py3-none-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl";
+      sha256 = "8b27bca432fc48afa1d225d7e911f39d75b437186baa04252b677cff13db943d";
     };
-    # PyPI has no libcuvs-cu13 26.8.0; 26.8.1 is the 26.08 release libcuml
-    # requires (libcuvs-cu13==26.8.*).
     libcuvs = {
-      version = "26.8.1";
-      url = "${pypi}/d3/91/0cae0a916aeb92b5b2cce067fc385c87ead7bbf0830ca85fc51b4e10b140/libcuvs_cu13-26.8.1-py3-none-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl";
-      sha256 = "023a28bebad0ed80cb753c5099687eb6d14fbad9e7e4b49bdaca805014667d0e";
+      url = "${pypi}/b1/42/f8326b9bd23987268bd1d62c32ef1b825469d833a9215a051dae1cb5dc41/libcuvs_cu13-${version}-py3-none-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl";
+      sha256 = "e56178614a3f2b812eb073144a8c8478575b4943fa9ec5489d4c4c617442ce08";
     };
     libnvforest = {
-      url = "${pypi}/19/b2/9d95a272433b3ef7b70778739917ec7e90538a86b65f013fa8f04156ca96/libnvforest_cu13-${version}-py3-none-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl";
-      sha256 = "646b61a8ee8299ae88e22e3729a03ef6e3ed09cf51d5099e50d36c5e14d96734";
+      url = "${pypi}/3d/db/9192efcc29f5a47a8a9680c503942eeb34b55e69cb6ab7f9202612d19c7d/libnvforest_cu13-${version}-py3-none-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl";
+      sha256 = "b16bd28e1bcc1db81f9fcedb24dac5791eecbb670309952e7e6eb143d87f1fe5";
+    };
+    libkvikio = {
+      url = "${pypi}/65/4f/dde507d4ad6c42d239ac02c4df9b659685fcc49145e94373a7d120b02f40/libkvikio_cu13-${version}-py3-none-manylinux_2_28_x86_64.whl";
+      sha256 = "962793662dbd980b3b7aa8d0335cd5f58b61ffd5aa62a26fa8612a92b8997665";
     };
     nccl = {
       version = "2.32.3";
@@ -161,12 +163,21 @@ let
     dontMoveLib64 = true;
   };
 
-  # cuVS is internal to libcuml (plan §12), and libnvforest ships its own
-  # CCCL headers: both join the prefix for run time only.
+  # cuVS and KvikIO are internal to libcuml (plan §12), and libnvforest ships
+  # its own CCCL headers: they join the prefix for run time only.
+  libkvikio = prefix {
+    module = "libkvikio";
+    dirs = [ "lib64" ];
+    deps = [
+      rapids-logger
+      zlib
+    ];
+  };
   libcuvs = prefix {
     module = "libcuvs";
     dirs = [ "lib64" ];
     deps = [
+      libkvikio
       librmm
       rapids-logger
       nccl
@@ -186,6 +197,7 @@ let
     module = "libcuml";
     deps = [
       libcuvs
+      libkvikio
       libnvforest
       libraft
       librmm
@@ -216,6 +228,7 @@ symlinkJoin {
     rapids-logger
     libcuml
     libcuvs
+    libkvikio
     libnvforest
     nccl
   ];
@@ -232,12 +245,13 @@ symlinkJoin {
       rapids-logger
       libcuml
       libcuvs
+      libkvikio
       libnvforest
       nccl
       cudaLibs
       wheelPrefix
       ;
-    raftVersion = "26.08.00";
-    cumlVersion = "26.08.00";
+    raftVersion = "26.12.00";
+    cumlVersion = "26.12.00";
   };
 }
