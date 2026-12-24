@@ -22,7 +22,7 @@ namespace {
 constexpr int pause_ms = 50;
 
 TEST(Version, NamesTheRaftRelease) {
-  EXPECT_STREQ(rr_version(), "26.08.00");
+  EXPECT_STREQ(rr_version(), "26.12.00");
 }
 
 TEST(Abi, ReportsTheHeadersTheShimWasBuiltAgainst) {
@@ -30,10 +30,10 @@ TEST(Abi, ReportsTheHeadersTheShimWasBuiltAgainst) {
   ASSERT_NE(tag, nullptr);
   EXPECT_EQ(tag->abi_version, RR_ABI_VERSION);
   EXPECT_EQ(tag->raft_major, 26);
-  EXPECT_EQ(tag->raft_minor, 8);
+  EXPECT_EQ(tag->raft_minor, 12);
   EXPECT_EQ(tag->raft_patch, 0);
   EXPECT_EQ(tag->rmm_major, 26);
-  EXPECT_EQ(tag->rmm_minor, 8);
+  EXPECT_EQ(tag->rmm_minor, 12);
   EXPECT_EQ(tag->cccl_major, 3);
   EXPECT_GE(tag->cuda_runtime, 13000);
   EXPECT_GT(tag->resource_types, 0);
@@ -143,8 +143,8 @@ void CUDART_CB mark_after_a_pause(void* flag) {
   static_cast<std::atomic<bool>*>(flag)->store(true);
 }
 
-bool queued_mark(rmm::cuda_stream_view stream, std::atomic<bool>& flag) {
-  return cudaLaunchHostFunc(stream.value(), mark_after_a_pause, &flag) ==
+bool queued_mark(cuda::stream_ref stream, std::atomic<bool>& flag) {
+  return cudaLaunchHostFunc(stream.get(), mark_after_a_pause, &flag) ==
          cudaSuccess;
 }
 
@@ -161,8 +161,8 @@ TEST(Streams, ASyncGuardWaitsWhenFinished) {
   RR_REQUIRE_GPU();
   const rmm::cuda_stream stream;
   std::atomic<bool> done{false};
-  raftrkt::sync_guard sync{stream.view()};
-  ASSERT_TRUE(queued_mark(stream.view(), done));
+  raftrkt::sync_guard sync{stream};
+  ASSERT_TRUE(queued_mark(stream, done));
   EXPECT_TRUE(finished_cleanly(sync));
   EXPECT_TRUE(done.load());
 }
@@ -173,8 +173,8 @@ TEST(Streams, ASyncGuardWaitsWhenTheWorkThrows) {
   std::atomic<bool> done{false};
   bool queued = false;
   try {
-    const raftrkt::sync_guard sync{stream.view()};
-    queued = queued_mark(stream.view(), done);
+    const raftrkt::sync_guard sync{stream};
+    queued = queued_mark(stream, done);
     throw std::runtime_error("the library failed after queuing work");
   } catch (const std::runtime_error&) {
     EXPECT_TRUE(done.load());

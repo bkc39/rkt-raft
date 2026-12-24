@@ -22,7 +22,7 @@ void require_fits(std::size_t bytes, std::size_t capacity) {
 void copy_sync(void* dst, const void* src, std::size_t bytes,
                cudaMemcpyKind kind, const rr_buffer& buffer) {
   const rr::device_guard guard{buffer.device};
-  cudaStream_t stream = rr::stream_of(buffer).value();
+  cudaStream_t stream = rr::stream_of(buffer).get();
   rr::cuda_check(cudaMemcpyAsync(dst, src, bytes, kind, stream),
                  "cudaMemcpyAsync");
   rr::cuda_check(cudaStreamSynchronize(stream), "cudaStreamSynchronize");
@@ -87,7 +87,7 @@ int rr_buffer_ready(const rr_buffer* buffer, int32_t* out) {
     ready = 0;
     const auto& b = *rr::require(buffer, "buffer");
     const rr::device_guard guard{b.device};
-    const cudaError_t status = cudaStreamQuery(rr::stream_of(b).value());
+    const cudaError_t status = cudaStreamQuery(rr::stream_of(b).get());
     if (status == cudaErrorNotReady) {
       static_cast<void>(cudaGetLastError());
       return;

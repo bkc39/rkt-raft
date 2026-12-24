@@ -88,7 +88,7 @@ int rr_resources_ready(rr_resources* resources, int32_t* out) {
     const auto& handle = rr::handle_of(r);
     const rr::device_guard guard{r.device};
     const cudaError_t status =
-        cudaStreamQuery(raft::resource::get_cuda_stream(*handle));
+        cudaStreamQuery(raft::resource::get_cuda_stream(*handle).get());
     if (status == cudaErrorNotReady) {
       static_cast<void>(cudaGetLastError());
       return;

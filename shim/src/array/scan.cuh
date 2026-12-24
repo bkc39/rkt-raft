@@ -5,8 +5,8 @@
 #include <thrust/transform_reduce.h>
 
 #include <cstdint>
+#include <cuda/stream>
 #include <limits>
-#include <rmm/cuda_stream_view.hpp>
 #include <rmm/exec_policy.hpp>
 
 #include "detail/error.hpp"
@@ -32,18 +32,18 @@ struct outside {
 };
 
 template <typename Index>
-int64_t read_one(const Index* from, int64_t at, rmm::cuda_stream_view stream) {
+int64_t read_one(const Index* from, int64_t at, cuda::stream_ref stream) {
   Index value{};
   cuda_check(cudaMemcpyAsync(&value, from + at, sizeof(Index),
-                             cudaMemcpyDeviceToHost, stream.value()),
+                             cudaMemcpyDeviceToHost, stream.get()),
              "cudaMemcpyAsync");
-  cuda_check(cudaStreamSynchronize(stream.value()), "cudaStreamSynchronize");
+  cuda_check(cudaStreamSynchronize(stream.get()), "cudaStreamSynchronize");
   return value;
 }
 
 template <typename Fn>
 int64_t first_where(int64_t begin, int64_t end, Fn fn,
-                    rmm::cuda_stream_view stream) {
+                    cuda::stream_ref stream) {
   if (begin >= end) {
     return none;
   }

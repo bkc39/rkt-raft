@@ -26,7 +26,6 @@ set(CMAKE_CUDA_STANDARD_REQUIRED ON)
 set(CMAKE_CUDA_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-add_compile_definitions(CCCL_IGNORE_DEPRECATED_STREAM_REF_HEADER)
 add_compile_options($<$<COMPILE_LANGUAGE:CUDA>:--threads=1>)
 
 include(cmake/RaftrktWarnings.cmake)

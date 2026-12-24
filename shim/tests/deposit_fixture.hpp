@@ -39,7 +39,7 @@ struct owner {
   ~owner() {
     ++counts->drops;
     const cudaError_t status =
-        cudaStreamQuery(raft::resource::get_cuda_stream(handle).value());
+        cudaStreamQuery(raft::resource::get_cuda_stream(handle).get());
     if (status != cudaSuccess && status != cudaErrorNotReady) {
       ++counts->stale;
     }
@@ -87,13 +87,13 @@ inline std::unique_ptr<owner> prepared(const session& s, tally& t) {
   const std::vector<int64_t> i = iota<int64_t>(index_count);
   EXPECT_EQ(
       cudaMemcpyAsync(o->matrix.data(), m.data(), m.size() * sizeof(float),
-                      cudaMemcpyHostToDevice, stream.value()),
+                      cudaMemcpyHostToDevice, stream.get()),
       cudaSuccess);
   EXPECT_EQ(
       cudaMemcpyAsync(o->indices.data(), i.data(), i.size() * sizeof(int64_t),
-                      cudaMemcpyHostToDevice, stream.value()),
+                      cudaMemcpyHostToDevice, stream.get()),
       cudaSuccess);
-  EXPECT_EQ(cudaStreamSynchronize(stream.value()), cudaSuccess);
+  EXPECT_EQ(cudaStreamSynchronize(stream.get()), cudaSuccess);
   return o;
 }
 

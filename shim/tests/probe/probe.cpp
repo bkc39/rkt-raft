@@ -87,7 +87,7 @@ struct probe_owner {
   ~probe_owner() {
     owner_drops().fetch_add(1, std::memory_order_relaxed);
     const cudaError_t status =
-        cudaStreamQuery(raft::resource::get_cuda_stream(handle).value());
+        cudaStreamQuery(raft::resource::get_cuda_stream(handle).get());
     if (status != cudaSuccess && status != cudaErrorNotReady) {
       owner_stale().fetch_add(1, std::memory_order_relaxed);
     }
@@ -141,13 +141,13 @@ std::unique_ptr<probe_owner> made(const raft::handle_t& handle,
     auto& block = owner->blocks.emplace_back(values.size() * sizeof(T), stream);
     raftrkt::cuda_check(
         cudaMemcpyAsync(block.data(), values.data(), block.size(),
-                        cudaMemcpyHostToDevice, stream.value()),
+                        cudaMemcpyHostToDevice, stream.get()),
         "cudaMemcpyAsync");
     T* data = static_cast<T*>(block.data());
     regions.push_back(q.cols >= 0 ? raftrkt::region(data, q.rows, q.cols, l)
                                   : raftrkt::region(data, q.rows));
   }
-  raftrkt::cuda_check(cudaStreamSynchronize(stream.value()),
+  raftrkt::cuda_check(cudaStreamSynchronize(stream.get()),
                       "cudaStreamSynchronize");
   if ((q.flags & overlap_flag) != 0U && regions.size() > 1) {
     regions.at(1).data = regions.at(0).data;
@@ -294,7 +294,7 @@ RR_API int32_t rr_probe_hold(rr_resources* resources) {
     return 0;
   }
   auto stream = raft::resource::get_cuda_stream(*resources->handle);
-  return cudaLaunchHostFunc(stream.value(), wait_for_release, nullptr) ==
+  return cudaLaunchHostFunc(stream.get(), wait_for_release, nullptr) ==
                  cudaSuccess
              ? 1
              : 0;

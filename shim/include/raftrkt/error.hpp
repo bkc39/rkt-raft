@@ -8,6 +8,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdio>
+#include <cuda/stream>
 #include <exception>
 #include <new>
 #include <raft/core/cublas_macros.hpp>
@@ -15,7 +16,6 @@
 #include <raft/core/cusparse_macros.hpp>
 #include <raft/core/error.hpp>
 #include <raft/util/cuda_rt_essentials.hpp>
-#include <rmm/cuda_stream_view.hpp>
 #include <rmm/error.hpp>
 #include <stdexcept>
 #include <string>
@@ -154,14 +154,14 @@ class device_scope {
 
 class sync_guard {
  public:
-  explicit sync_guard(rmm::cuda_stream_view stream) : stream_(stream) {}
+  explicit sync_guard(::cuda::stream_ref stream) : stream_(stream) {}
   void finish() {
     finished_ = true;
-    cuda_check(cudaStreamSynchronize(stream_.value()), "cudaStreamSynchronize");
+    cuda_check(cudaStreamSynchronize(stream_.get()), "cudaStreamSynchronize");
   }
   ~sync_guard() {
     if (!finished_) {
-      static_cast<void>(cudaStreamSynchronize(stream_.value()));
+      static_cast<void>(cudaStreamSynchronize(stream_.get()));
       static_cast<void>(cudaGetLastError());
     }
   }
@@ -171,7 +171,7 @@ class sync_guard {
   sync_guard& operator=(sync_guard&&) = delete;
 
  private:
-  rmm::cuda_stream_view stream_;
+  ::cuda::stream_ref stream_;
   bool finished_ = false;
 };
 

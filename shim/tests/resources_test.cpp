@@ -154,7 +154,7 @@ class Pool : public ::testing::Test {
   }
 
   std::uint64_t used() const {
-    stream_.synchronize();
+    stream_.sync();
     std::uint64_t bytes = 0;
     EXPECT_EQ(
         cudaMemPoolGetAttribute(pool_, cudaMemPoolAttrUsedMemCurrent, &bytes),
@@ -172,7 +172,7 @@ class Pool : public ::testing::Test {
 
   rr_resources* resources_ = nullptr;
   cudaMemPool_t pool_ = nullptr;
-  rmm::cuda_stream_view stream_;
+  cuda::stream_ref stream_{cuda::invalid_stream_t{}};
 };
 
 TEST_F(Pool, BuffersComeFromTheAsyncPool) {
@@ -236,10 +236,10 @@ class HeldStream : public ::testing::Test {
   void SetUp() override {
     RR_REQUIRE_GPU();
     ASSERT_EQ(rr_resources_create(0, &resources_), RR_OK) << rr_last_error();
-    ASSERT_EQ(
-        cudaLaunchHostFunc(raft::resource::get_cuda_stream(*resources_->handle),
-                           wait_until_open, &open_),
-        cudaSuccess);
+    ASSERT_EQ(cudaLaunchHostFunc(
+                  raft::resource::get_cuda_stream(*resources_->handle).get(),
+                  wait_until_open, &open_),
+              cudaSuccess);
   }
   void TearDown() override {
     open_.store(true);

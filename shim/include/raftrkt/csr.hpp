@@ -206,7 +206,7 @@ int64_t read_nnz(const raft::handle_t& handle, const Index* indptr,
                  int64_t rows) {
   const auto at = static_cast<std::ptrdiff_t>(detail::entries_of("rows", rows));
   std::remove_const_t<Index> last{};
-  const cudaStream_t stream = raft::resource::get_cuda_stream(handle).value();
+  const cudaStream_t stream = raft::resource::get_cuda_stream(handle).get();
   cuda_check(cudaMemcpyAsync(&last, std::next(indptr, at), sizeof(last),
                              cudaMemcpyDeviceToHost, stream),
              "cudaMemcpyAsync");

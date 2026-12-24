@@ -1,7 +1,7 @@
 #include <cstdint>
+#include <cuda/stream>
 #include <raft/core/handle.hpp>
 #include <raft/core/resource/cuda_stream.hpp>
-#include <rmm/cuda_stream_view.hpp>
 
 #include "array/csr_check.hpp"
 #include "array/scan.cuh"
@@ -29,7 +29,7 @@ template <typename Index>
 csr_fault find_csr_fault(const raft::handle_t& handle, const Index* indptr,
                          int64_t rows, const Index* indices, int64_t nnz,
                          int64_t cols) {
-  const rmm::cuda_stream_view stream = raft::resource::get_cuda_stream(handle);
+  const cuda::stream_ref stream = raft::resource::get_cuda_stream(handle);
   const int64_t start = read_one(indptr, 0, stream);
   if (start != 0) {
     return {csr_bad_start, 0, start, 0};

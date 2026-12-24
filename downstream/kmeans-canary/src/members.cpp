@@ -61,7 +61,7 @@ void cluster_members(const raft::handle_t& handle, const member_arrays& arrays,
   const int64_t d = arrays.x->shape[1];
   const int32_t* classes =
       raftrkt::vector_data<const int32_t>(arrays.labels, "labels", n);
-  cudaStream_t stream = raft::resource::get_cuda_stream(handle).value();
+  cudaStream_t stream = raft::resource::get_cuda_stream(handle).get();
   const std::vector<int64_t> picked =
       chosen({classes, static_cast<std::size_t>(n)}, cluster, stream);
   const std::size_t m = picked.size();
