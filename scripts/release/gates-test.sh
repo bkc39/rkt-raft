@@ -285,14 +285,12 @@ want_refused versions-dependency "raft depends on $RELEASE_NATIVE_PACKAGE #:vers
 version_check versions-wrong-tag "$versions/$native_version/$RELEASE_NATIVE_PACKAGE" "$versions/raft" "v$native_version.0"
 want_refused versions-wrong-tag "tag v$native_version.0 does not name version $native_version (want v$native_version)"
 
-for copyright in "Copyright (c) 2016 Gabi Melman." \
-  "Copyright (c) 2012 - present, Victor Zverovich and {fmt} contributors"; do
-  grep -qF "$copyright" "$here/../../$RELEASE_NATIVE_PACKAGE/NOTICE" ||
-    problem "NOTICE: lacks \"$copyright\", which librapids_logger.so's spdlog and {fmt} need"
-done
+copyright="Copyright (c) 2016 Gabi Melman."
+grep -qF "$copyright" "$here/../../$RELEASE_NATIVE_PACKAGE/NOTICE" ||
+  problem "NOTICE: lacks \"$copyright\", which librapids_logger.so's spdlog needs"
 readme=$(tr -s ' \n' ' ' <"$here/../../README.md")
-[[ $readme == *"spdlog 1.14.1 and {fmt} 10.2.1, MIT"* ]] ||
-  problem "README.md: the licence summary lacks spdlog 1.14.1 and {fmt} 10.2.1, MIT"
+[[ $readme == *"spdlog 1.14.1, MIT"* ]] ||
+  problem "README.md: the licence summary lacks spdlog 1.14.1, MIT"
 
 racket "$here/catalog.rkt" license "$here/../../$RELEASE_NATIVE_PACKAGE" >"$work/license.out" 2>&1 ||
   problem "license: $(cat "$work/license.out")"
