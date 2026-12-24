@@ -940,7 +940,7 @@ gates' own tests), `no-syntax-rule`, `no-raw-malloc`,
 | compiler warnings | g++: `-Wall -Wextra -Wpedantic -Werror`; nvcc: `-Werror=all-warnings -Xcompiler=-Wall,-Wextra,-Werror` | every shim build | by hand |
 | clang-tidy (`shim/.clang-tidy`, `downstream/kmeans-canary/.clang-tidy`) | every `.cpp` under `shim/src`, `shim/tests` and the canary's `src` and `tests`, warnings as errors: `bugprone-*`, `performance-*`, `readability-*` except `identifier-length` (below), `modernize-use-nullptr`, `modernize-use-override` | flake checks `clang-tidy`, `clang-tidy-canary` | by hand |
 | `c-headers`, `line-count` | the umbrella header and `holder.h`, each alone, as C11; 500 lines per C/C++/CUDA file | flake checks | by hand |
-| ASAN and UBSAN (`-DRAFTRKT_SANITIZE=ON`) | host memory errors, leaks and undefined behaviour in both gtest binaries (not signed overflow: the nix stdenv's `strictoverflow` hardening builds with `-fno-strict-overflow`), and in every death-test child; the leak check runs only in a child that reaches normal exit, not one whose drain skipped (its exit ends in `_exit`) or that calls `_exit`/`std::_Exit`; the exit and deposit-job death tests' children send ASan and LSan reports to stdout, UBSan's to stderr, and fail by exit status | flake check `shim-sanitizers` (GPU cases SKIP); the GPU suite (GPU cases run); gate `sanitizers` | by hand |
+| ASAN and UBSAN (`-DRAFTRKT_SANITIZE=ON`) | host memory errors, leaks and undefined behaviour in both gtest binaries, and in every death-test child; the leak check runs only in a child that reaches normal exit, not one whose drain skipped (its exit ends in `_exit`) or that calls `_exit`/`std::_Exit`; the exit and deposit-job death tests' children send ASan and LSan reports to stdout, UBSan's to stderr, and fail by exit status | flake check `shim-sanitizers` (GPU cases SKIP); the GPU suite (GPU cases run); gate `sanitizers` | by hand |
 | release gates (`scripts/release/gates.sh`) | the artifact: exactly the shipped files, each library an x86-64 ELF64 shared object with no `PT_INTERP`, `RUNPATH` `$ORIGIN` only, no `/nix/store`, `GLIBC_` ≤ 2.28, `GLIBCXX_` ≤ 3.4.25, the shim's `NEEDED`, the companions' `NEEDED`, every architecture in each fatbin module and as many modules as `.nvFatBinSegment` bytes / 24, the ABI version against `library.rkt`, `SHA256SUMS` | `release.yml`; flake check `release-gates` (`scripts/release/gates-test.sh`) | by hand |
 | catalog test (`scripts/release/catalog-test.sh`, `catalog-check.rkt`) | `raco pkg install raft` from a directory catalog, no GPU or nix: libraries mapped from `raft-x86_64-linux` and equal to the manifest, cuBLAS mapped once from the directory the pre-install hook fetched (the cached, verified wheel served by `file://`, no `LD_LIBRARY_PATH`), `racket -l- raft/fetch-cuda` finding it, one `librmm.so`; with the package removed, the load message, `raco setup --pkgs raft` exiting 0 and printing it; installation scope offline (a warning, exit 0, the missing-cuBLAS message), then fetched into the share dir by `raco setup` | `release.yml` job `native-package`; `scripts/release.sh catalog-test` | by hand |
 | `docs-replay` | the manual rendered from `raft/scribblings/logs` with no GPU and no libraftrkt; `scripts/record-docs-test.sh` | flake check `docs-replay`; CI "Manual, replayed" | `scripts/record-docs.sh` on the GPU host, then commit the logs |
@@ -1006,8 +1006,8 @@ gates' own tests), `no-syntax-rule`, `no-raw-malloc`,
   the builds also set `detect_leaks=1:abort_on_error=1`,
   `UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1` (the flake's
   `sanitizerOptions`, exported to the GPU suite as `RAFT_ASAN_OPTIONS` and
-  `RAFT_UBSAN_OPTIONS`) and turn `_FORTIFY_SOURCE` off. The flags reach C
-  and C++ directly and CUDA through `-Xcompiler=`. `shim-sanitizers`
+  `RAFT_UBSAN_OPTIONS`) and turn `_FORTIFY_SOURCE` and `strictoverflow` off. The
+  flags reach C and C++ directly and CUDA through `-Xcompiler=`. `shim-sanitizers`
   installs its gtests (`RAFT_SHIM_SANITIZED_TESTS`), so the GPU suite runs
   the alloc, copy, free and destructor-order paths sanitized on the device.
 - **compute-sanitizer** checks device memory, device leaks and failing CUDA
@@ -1161,7 +1161,8 @@ gates' own tests), `no-syntax-rule`, `no-raw-malloc`,
   (`-Wformat-truncation`, "null destination pointer"): the message sizes RAFT
   adds as `int`s could then wrap to 0. The flake drops that hardening flag
   and keeps `-Werror` and `_FORTIFY_SOURCE`; the release image's compiler
-  never had it. The sanitizer build drops `_FORTIFY_SOURCE` instead.
+  never had it. The sanitizer build drops both: under `-fno-strict-overflow`
+  UBSan does not check signed overflow (`exit_test.cpp` overflows one).
 - **SASS and PTX for sm_86** (`CMAKE_CUDA_ARCHITECTURES=86`): the driver runs
   the SASS; the driver cannot JIT 13.2 PTX, so the PTX is inert.
 - **RAPIDS Python wheels skip their loader packages.** `pylibraft` and `rmm`
