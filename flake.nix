@@ -650,7 +650,12 @@
         done
         _drv_farm="$PWD/.cuda-driver"
         rm -rf "$_drv_farm"; mkdir -p "$_drv_farm"
-        for _l in libcuda.so.1 libnvidia-ml.so.1 libnvidia-ptxjitcompiler.so.1; do
+        # The driver opens its own libnvidia-gpucomp.so.<version> to finalise
+        # the kernels cuVS links at run time.
+        _gpucomp=$(/sbin/ldconfig -p 2>/dev/null \
+                     | grep -oE 'libnvidia-gpucomp\.so\.[0-9.]+' | head -1)
+        for _l in libcuda.so.1 libnvidia-ml.so.1 libnvidia-ptxjitcompiler.so.1 \
+                  "''${_gpucomp:-libnvidia-gpucomp.so}"; do
           _p=$(/sbin/ldconfig -p 2>/dev/null | grep -F "$_l (libc6,x86-64" \
                  | grep -oE '/[^ ]+' | head -1)
           if [ -n "$_p" ]; then
