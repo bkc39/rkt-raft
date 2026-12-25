@@ -389,6 +389,9 @@ raft_case "$RELEASE_PYPI/libraft_cu13-26.12.0-py3-none-any.whl" 26.08.00 1 \
 raft_case "$RELEASE_PYPI/libraft_cu13-26.12.0-py3-none-any.whl" "" 1 \
   "the installed raft reports RAFT , but RELEASE_WHEEL_LIBRAFT pins 26.12.00"
 
+grep -qE '^ +release_want_raft "\$\(racket .*\(raft-version\)' "$here/install-test.sh" ||
+  problem "install-test.sh: the gpu phase does not pass the installed raft's release to release_want_raft"
+
 for path in "raft/**" "$RELEASE_NATIVE_PACKAGE/**"; do
   grep -qxF "      - $path" "$here/../../.github/workflows/release.yml" ||
     problem "release.yml: no pull_request path $path, which the catalog test installs"
