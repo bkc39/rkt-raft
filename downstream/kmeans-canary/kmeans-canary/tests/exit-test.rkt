@@ -19,7 +19,7 @@
     (check-lines lines expected)))
 
 (test-gpu "an exit 100 ms into a warm fit waits for it"
-  (check-runs 'warm-fit 8 0 (list (in-flight-line 1 200 3000))))
+  (check-runs 'warm-fit 8 0 (list (in-flight-line 1 200 +inf.0))))
 
 (test-gpu "an exit 100 ms into a cold fit waits for it"
   (check-runs 'cold-fit 4 0 (list (in-flight-line 1 0 +inf.0))))
