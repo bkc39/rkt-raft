@@ -2,12 +2,12 @@
 #include <thrust/transform.h>
 
 #include <cstdint>
+#include <cuda/stream>
 #include <optional>
 #include <raft/core/device_mdspan.hpp>
 #include <raft/core/handle.hpp>
 #include <raft/core/resource/cuda_stream.hpp>
 #include <raft/matrix/gather.cuh>
-#include <rmm/cuda_stream_view.hpp>
 #include <rmm/exec_policy.hpp>
 #include <type_traits>
 
@@ -36,7 +36,7 @@ template <typename Index>
 std::optional<index_fault> first_outside(const raft::handle_t& handle,
                                          const Index* indices, int64_t count,
                                          int64_t n) {
-  const rmm::cuda_stream_view stream = raft::resource::get_cuda_stream(handle);
+  const cuda::stream_ref stream = raft::resource::get_cuda_stream(handle);
   const int64_t at =
       scan::first_where(0, count, scan::outside<Index>{indices, n}, stream);
   if (at == scan::none) {
@@ -60,8 +60,7 @@ void gather_rows(const raft::handle_t& handle, const rr_view& out,
         raft::make_device_vector_view<const Index, int64_t>(map, k),
         raft::make_device_matrix_view<T, int64_t, raft::row_major>(to, k, d));
   } else {
-    const rmm::cuda_stream_view stream =
-        raft::resource::get_cuda_stream(handle);
+    const cuda::stream_ref stream = raft::resource::get_cuda_stream(handle);
     const thrust::counting_iterator<int64_t> first(0);
     thrust::transform(rmm::exec_policy(stream), first, first + k * d, to,
                       col_major_row<T, Index>{from, map, n, k});

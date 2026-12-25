@@ -51,10 +51,28 @@
         config.allowUnfree = true;
       };
       inherit (pkgs) lib;
-      # libcuvs needs nvJitLink 13.3's versioned symbols, and only one
-      # libnvJitLink.so.13 loads per process, so every library gets 13.3's.
+      # libcuvs needs nvJitLink 13.4's versioned symbols, which nixpkgs does not
+      # carry yet, and only one libnvJitLink.so.13 loads per process, so every
+      # library gets this one, NVIDIA's from redistrib_13.4.3.json.
       cudaPackages = pkgs.cudaPackages_13.overrideScope (
-        _: _: { inherit (pkgs.cudaPackages_13_3) libnvjitlink; }
+        _: prev: {
+          libnvjitlink = prev.libnvjitlink.override {
+            buildRedist =
+              args:
+              prev.buildRedist (
+                args
+                // {
+                  release = {
+                    version = "13.4.92";
+                    linux-x86_64 = {
+                      relative_path = "libnvjitlink/linux-x86_64/libnvjitlink-linux-x86_64-13.4.92-archive.tar.xz";
+                      sha256 = "e24557473e5e2e1dc591209558523deaca48b32123fe2b822f994b8e691c8ae3";
+                    };
+                  };
+                }
+              );
+          };
+        }
       );
       racket = pkgs.racket;
 
@@ -69,6 +87,11 @@
         libcusolver
         libcusparse
       ];
+
+      # GCC 15 reports a null snprintf destination in raft/core/error.hpp when
+      # _FORTIFY_SOURCE meets nixpkgs' -fno-strict-overflow: the message sizes
+      # RAFT adds as ints could then wrap to 0. The release build has neither.
+      hardeningDisable = [ "strictoverflow" ];
 
       shim = cudaPackages.backendStdenv.mkDerivation {
         pname = "raftrkt";
@@ -89,6 +112,7 @@
           pkgs.gtest
         ]
         ++ cudaDevLibs;
+        inherit hardeningDisable;
         cmakeFlags = [
           "-DBUILD_TESTING=ON"
           "-DCMAKE_CUDA_ARCHITECTURES=${cudaArchitectures}"
@@ -136,6 +160,7 @@
           pkgs.gtest
         ]
         ++ cudaDevLibs;
+        inherit hardeningDisable;
         cmakeFlags = [
           "-DBUILD_TESTING=ON"
           "-DKC_TESTS_PREFIX=${placeholder "tests"}"
@@ -378,6 +403,7 @@
         hardeningDisable = [
           "fortify"
           "fortify3"
+          "strictoverflow"
         ];
         checkPhase = ''
           runHook preCheck
@@ -625,7 +651,12 @@
         done
         _drv_farm="$PWD/.cuda-driver"
         rm -rf "$_drv_farm"; mkdir -p "$_drv_farm"
-        for _l in libcuda.so.1 libnvidia-ml.so.1 libnvidia-ptxjitcompiler.so.1; do
+        # The driver opens its own libnvidia-gpucomp.so.<version> to finalise
+        # the kernels cuVS links at run time.
+        _gpucomp=$(/sbin/ldconfig -p 2>/dev/null \
+                     | grep -oE 'libnvidia-gpucomp\.so\.[0-9.]+' | head -1)
+        for _l in libcuda.so.1 libnvidia-ml.so.1 libnvidia-ptxjitcompiler.so.1 \
+                  "''${_gpucomp:-libnvidia-gpucomp.so}"; do
           _p=$(/sbin/ldconfig -p 2>/dev/null | grep -F "$_l (libc6,x86-64" \
                  | grep -oE '/[^ ]+' | head -1)
           if [ -n "$_p" ]; then

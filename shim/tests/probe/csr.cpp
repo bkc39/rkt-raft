@@ -95,7 +95,7 @@ void upload(rmm::device_uvector<To>& to, std::span<const From> from,
 template <typename T, typename Index>
 void in_one_phase(const raft::handle_t& h, rr_deposit* out,
                   const host_csr& in) {
-  const cudaStream_t stream = raft::resource::get_cuda_stream(h).value();
+  const cudaStream_t stream = raft::resource::get_cuda_stream(h).get();
   const auto rows = static_cast<int64_t>(in.indptr.size()) - 1;
   const auto nnz = static_cast<int64_t>(in.indices.size());
   auto owner = std::make_unique<counted_csr<T, Index>>(
@@ -114,7 +114,7 @@ void in_one_phase(const raft::handle_t& h, rr_deposit* out,
 template <typename T, typename Index>
 void in_two_phases(const raft::handle_t& h, rr_deposit* out,
                    const host_csr& in) {
-  const cudaStream_t stream = raft::resource::get_cuda_stream(h).value();
+  const cudaStream_t stream = raft::resource::get_cuda_stream(h).get();
   const auto rows = static_cast<int64_t>(in.indptr.size()) - 1;
   auto owner = std::make_unique<raftrkt::csr_buffers<T, Index>>(h, rows, 0);
   try {
@@ -192,7 +192,7 @@ std::vector<T> downloaded(const raft::handle_t& h, const rr_view* v,
   auto view = raftrkt::vector_view<const T>(v, name);
   std::vector<T> host(view.size());
   if (!host.empty()) {
-    const cudaStream_t stream = raft::resource::get_cuda_stream(h).value();
+    const cudaStream_t stream = raft::resource::get_cuda_stream(h).get();
     raftrkt::cuda_check(cudaMemcpyAsync(host.data(), view.data_handle(),
                                         host.size() * sizeof(T),
                                         cudaMemcpyDeviceToHost, stream),

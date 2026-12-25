@@ -178,10 +178,10 @@
   (define check (status-checker kc-last-error kc-last-error-kind))
   (check-true (cpointer? (raft-abi-pointer)))
   (check-equal? (ptr-ref (raft-abi-pointer) _int32 0) (raft-abi-version (raft-abi)))
-  (check-equal? (ptr-ref (raft-abi-pointer) _int32 0) 1)
+  (check-equal? (ptr-ref (raft-abi-pointer) _int32 0) 2)
   (check-raft-error
    'logic
-   "kmeans-canary: RAFT: built against 26.08.00, but libraftrkt has 26.10.00; build both against the same rapids package set"
+   "kmeans-canary: RAFT: built against 26.12.00, but libraftrkt has 26.10.00; build both against the same rapids package set"
    (lambda () (check 'kmeans-canary (lambda () (kc-check-abi (forged-tag _int32 2 10))))))
   (define bigger-handle (add1 (raft-abi-handle-size (raft-abi))))
   (check-raft-error

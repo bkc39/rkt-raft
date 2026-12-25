@@ -12,13 +12,13 @@ cuML binding (`rkt-cuml`) stands on. The approved scoping plan is
 raft/core, §6 raft/array and raft/compat, §7 Memory model, §8 Shim ABI, §9
 Parity, §10 Build and §12 Starting cuML work before changing the design.
 
-- **Pins.** RAPIDS **26.08** (the `libraft-cu13`, `librmm-cu13` and
-  `rapids-logger` 0.2.3 wheels from PyPI, and for cuML `libcuml-cu13` 26.8.0,
-  `libcuvs-cu13` 26.8.1, `libnvforest-cu13` 26.8.0 and `nvidia-nccl-cu13`
-  2.32.3). 26.10 is not on PyPI; never bump without its own leg (#7). **CUDA
+- **Pins.** RAPIDS **26.12** (the `libraft-cu13`, `librmm-cu13` and
+  `rapids-logger` 0.3.0 wheels from PyPI, and for cuML `libcuml-cu13`,
+  `libcuvs-cu13`, `libnvforest-cu13` and `libkvikio-cu13` 26.12.0 and
+  `nvidia-nccl-cu13` 2.32.3). Never bump without its own leg. **CUDA
   13 only.** Development builds target **sm_86** (the lab host's RTX 3090
   Ti). Racket **9.3**. One nixpkgs pin, `07e1d92`, which carries Racket 9.3
-  and `cudaPackages_13` = CUDA 13.2 (with nvJitLink taken from 13.3; see
+  and `cudaPackages_13` = CUDA 13.2 (with nvJitLink 13.4.92; see
   Decisions recorded in L1d).
 - **Platforms.** `x86_64-linux` with an NVIDIA GPU. No CPU fallback, no macOS.
 - **Package.** One package and one collection, `raft` (the `raft/`
@@ -81,8 +81,10 @@ shim/                         libraftrkt: C++20 over RAFT's headers (CMake, g++;
                                 downstream that fills deposits (rr_probe_deposit, and
                                 CSR deposits in csr.cpp: rr_probe_deposit_csr);
                                 and the loader fixtures: libraftrkt_stale_abi (the next
-                                ABI version), libraftrkt_abi_only (this ABI version and
-                                no other export), libraftrkt_null_abi (rr_abi is NULL)
+                                ABI version), libraftrkt_abi_1 (ABI version 1, as raft
+                                0.3 published), libraftrkt_abi_only (this ABI version
+                                and no other export), libraftrkt_null_abi (rr_abi is
+                                NULL)
 raft/                         the Racket package and collection
   main.rkt core.rkt           the public surface
   private/foreign/*.rkt       FFI bindings, one module per shim header
@@ -255,7 +257,7 @@ plans/scoping-plan.md         the approved plan (revision 5), as Markdown
     (`test-gpu` and `test-twin` in `raft/tests/private/`, `RR_REQUIRE_GPU` in
     the gtests). Never assume a case ran because the run was green.
 13. **Python twins** run the same RAPIDS build as the shim: the
-    `pylibraft-cu13` and `rmm-cu13` 26.8.0 wheels are patched against the very
+    `pylibraft-cu13` and `rmm-cu13` 26.12.0 wheels are patched against the very
     `packages.rapids` prefix the shim links, `cupy-cuda13x` against the same
     `cudaPackages_13`. The flake asserts the twins' version equals the
     shim's. Twins are compared by machine, never by eye.
@@ -624,8 +626,8 @@ plans/scoping-plan.md         the approved plan (revision 5), as Markdown
   first field and refuses anything but `abi-version` (the Racket side's one
   copy of `RR_ABI_VERSION`; the load itself ties the two), a library with no
   `rr_abi`, or one whose `rr_abi` returns NULL, before any `define-raft`
-  resolves a symbol. Every library built so far reports ABI 1, so the
-  handshake alone cannot catch a stale one: `define-raft`'s
+  resolves a symbol. Additions do not change the ABI version, so the
+  handshake alone cannot catch every stale library: `define-raft`'s
   `#:default-make-fail` refuses a missing export at once, naming the binding
   as one a libraftrkt older than this raft lacks (a per-binding `#:make-fail`
   or `#:fail` would opt that binding out, so none has one). Every load failure
@@ -727,7 +729,8 @@ goes in `tests/gpu/`. `install-test pkg-build` reproduces pkg-build
 (`release.yml`); `install-test gpu` installs raft and the native release on
 the lab GPU without the canary (`gpu.yml`), from the release
 `scripts/release/fetch-native.sh` fetches for raft's `native-version`: a
-404 is a SKIP, any other failure is red.
+404 is a SKIP, any other failure is red. It prints the host's driver version,
+and fails unless `(raft-version)` is the release `RELEASE_WHEEL_LIBRAFT` pins.
 
 **The release build** (#42) is what a catalog install ships; the dev build
 is untouched. Its pins (images, wheels, tools) are in
@@ -744,6 +747,9 @@ requires it, the loader checks it; `package` refuses a mismatch). raft's
 own `version` moves alone. Tag `v<native version>` to draft a native
 release, `v<raft version>` for a raft-only one. When the two are equal, the
 tag drafts the native release. `draft-tag.sh` refuses any other tag.
+The published 0.3 library is RAFT 26.08 at ABI version 1, which the loader now
+refuses: the next release must bump `native-version` (and the package's
+`version`), and until it does `install-test gpu` fails on the fetched 0.3.
 `catalog-test`, in
 `manylinux_2_28` with Racket 9.3 and no nix, serves it and raft from a
 directory catalog ahead of the official ones; what it asserts is in
@@ -758,10 +764,13 @@ for want of `raft-x86_64-linux`.
   libraries; every `/usr/local/cuda*` entry is removed. Verify with the GPU
   suite's `LD_BIND_NOW=1` load of the shim.
 - **Links the driver.** The host is Ubuntu with no `/run/opengl-driver`, so
-  `libcuda.so.1`, `libnvidia-ml.so.1` and `libnvidia-ptxjitcompiler.so.1` are
-  found with `ldconfig -p` and symlinked into `.cuda-driver/`, which goes
-  first on `LD_LIBRARY_PATH` (rktorch's `cudaHook`). Twin subprocesses get
-  only that directory (`RAFT_CUDA_DRIVER_PATH`).
+  `libcuda.so.1`, `libnvidia-ml.so.1`, `libnvidia-ptxjitcompiler.so.1` and
+  `libnvidia-gpucomp.so.<driver version>` are found with `ldconfig -p` and
+  symlinked into `.cuda-driver/`, which goes first on `LD_LIBRARY_PATH`
+  (rktorch's `cudaHook`). Twin subprocesses get only that directory
+  (`RAFT_CUDA_DRIVER_PATH`). Without `libnvidia-gpucomp`, a k-means fit fails
+  with `cudaErrorJitCompilerNotFound`: cuVS 26.12 links its kernels at run
+  time with nvJitLink 13.4, and the driver finalises them with that library.
 - **Stages the shim** and exports `RAFT_SHIM_TESTS` (the gtest binaries) and
   `RAFT_SHIM_PROBE` (the probe library).
 - **Points at the canary:** `RAFT_KMEANS_CANARY` (its `libkmeans_canary.so`
@@ -935,7 +944,7 @@ gates' own tests), `no-syntax-rule`, `no-raw-malloc`,
 | compiler warnings | g++: `-Wall -Wextra -Wpedantic -Werror`; nvcc: `-Werror=all-warnings -Xcompiler=-Wall,-Wextra,-Werror` | every shim build | by hand |
 | clang-tidy (`shim/.clang-tidy`, `downstream/kmeans-canary/.clang-tidy`) | every `.cpp` under `shim/src`, `shim/tests` and the canary's `src` and `tests`, warnings as errors: `bugprone-*`, `performance-*`, `readability-*` except `identifier-length` (below), `modernize-use-nullptr`, `modernize-use-override` | flake checks `clang-tidy`, `clang-tidy-canary` | by hand |
 | `c-headers`, `line-count` | the umbrella header and `holder.h`, each alone, as C11; 500 lines per C/C++/CUDA file | flake checks | by hand |
-| ASAN and UBSAN (`-DRAFTRKT_SANITIZE=ON`) | host memory errors, leaks and undefined behaviour in both gtest binaries (not signed overflow: the nix stdenv's `strictoverflow` hardening builds with `-fno-strict-overflow`), and in every death-test child; the leak check runs only in a child that reaches normal exit, not one whose drain skipped (its exit ends in `_exit`) or that calls `_exit`/`std::_Exit`; the exit and deposit-job death tests' children send ASan and LSan reports to stdout, UBSan's to stderr, and fail by exit status | flake check `shim-sanitizers` (GPU cases SKIP); the GPU suite (GPU cases run); gate `sanitizers` | by hand |
+| ASAN and UBSAN (`-DRAFTRKT_SANITIZE=ON`) | host memory errors, leaks and undefined behaviour in both gtest binaries, and in every death-test child; the leak check runs only in a child that reaches normal exit, not one whose drain skipped (its exit ends in `_exit`) or that calls `_exit`/`std::_Exit`; the exit and deposit-job death tests' children send ASan and LSan reports to stdout, UBSan's to stderr, and fail by exit status | flake check `shim-sanitizers` (GPU cases SKIP); the GPU suite (GPU cases run); gate `sanitizers` | by hand |
 | release gates (`scripts/release/gates.sh`) | the artifact: exactly the shipped files, each library an x86-64 ELF64 shared object with no `PT_INTERP`, `RUNPATH` `$ORIGIN` only, no `/nix/store`, `GLIBC_` ≤ 2.28, `GLIBCXX_` ≤ 3.4.25, the shim's `NEEDED`, the companions' `NEEDED`, every architecture in each fatbin module and as many modules as `.nvFatBinSegment` bytes / 24, the ABI version against `library.rkt`, `SHA256SUMS` | `release.yml`; flake check `release-gates` (`scripts/release/gates-test.sh`) | by hand |
 | catalog test (`scripts/release/catalog-test.sh`, `catalog-check.rkt`) | `raco pkg install raft` from a directory catalog, no GPU or nix: libraries mapped from `raft-x86_64-linux` and equal to the manifest, cuBLAS mapped once from the directory the pre-install hook fetched (the cached, verified wheel served by `file://`, no `LD_LIBRARY_PATH`), `racket -l- raft/fetch-cuda` finding it, one `librmm.so`; with the package removed, the load message, `raco setup --pkgs raft` exiting 0 and printing it; installation scope offline (a warning, exit 0, the missing-cuBLAS message), then fetched into the share dir by `raco setup` | `release.yml` job `native-package`; `scripts/release.sh catalog-test` | by hand |
 | `docs-replay` | the manual rendered from `raft/scribblings/logs` with no GPU and no libraftrkt; `scripts/record-docs-test.sh` | flake check `docs-replay`; CI "Manual, replayed" | `scripts/record-docs.sh` on the GPU host, then commit the logs |
@@ -1001,8 +1010,8 @@ gates' own tests), `no-syntax-rule`, `no-raw-malloc`,
   the builds also set `detect_leaks=1:abort_on_error=1`,
   `UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1` (the flake's
   `sanitizerOptions`, exported to the GPU suite as `RAFT_ASAN_OPTIONS` and
-  `RAFT_UBSAN_OPTIONS`) and turn `_FORTIFY_SOURCE` off. The flags reach C
-  and C++ directly and CUDA through `-Xcompiler=`. `shim-sanitizers`
+  `RAFT_UBSAN_OPTIONS`) and turn `_FORTIFY_SOURCE` and `strictoverflow` off. The
+  flags reach C and C++ directly and CUDA through `-Xcompiler=`. `shim-sanitizers`
   installs its gtests (`RAFT_SHIM_SANITIZED_TESTS`), so the GPU suite runs
   the alloc, copy, free and destructor-order paths sanitized on the device.
 - **compute-sanitizer** checks device memory, device leaks and failing CUDA
@@ -1119,9 +1128,9 @@ gates' own tests), `no-syntax-rule`, `no-raw-malloc`,
 ## Process
 
 - **Arcs and legs.** Epic #1 (M1) lists the legs #2 L0, #3 L1a, #4 L1b, #5
-  L1c, #6 L1d. Follow-ups: #7 (RAPIDS 26.10), #8 (shared array protocol with
-  rktorch), #9 (the self-hosted GPU runner), #10 (test the one-pool rule
-  across shims).
+  L1c, #6 L1d. Follow-ups: #7 (the RAPIDS bump, now 26.12), #8 (shared array
+  protocol with rktorch), #9 (the self-hosted GPU runner), #10 (test the
+  one-pool rule across shims).
 - **The stack.** M1 is one GitHub native stack: `master` ← L0 ← L1a ← L1b ←
   L1c ← L1d. Branch with `git fetch origin && git checkout -B <branch>
   origin/<base>`. Never force-push and never rebase a pushed branch; pick up
@@ -1144,12 +1153,20 @@ gates' own tests), `no-syntax-rule`, `no-raw-malloc`,
 - **One nixpkgs pin** (`07e1d92`) for everything: it carries Racket 9.3 and
   CUDA 13.2, so the shim, the Racket binary and the twins share one glibc.
   rktorch needs two pins only because its main pin predates Racket 9.3.
-- **nvcc 13.2 against wheels built with 13.3.** Verified: nvcc 13.2 compiles
-  the wheels' RAFT, RMM and CCCL 3.4.3 headers (the wheel's CCCL comes first
-  on the include path), and the 13.3-built `libraft.so`/`librmm.so` run with
-  13.2's cuBLAS, cuSOLVER, cuSPARSE, cuRAND and nvJitLink on driver 580 (CUDA
-  13.0), since `libraft.so` references no versioned nvJitLink symbol. The
-  pin also carries `cudaPackages_13_3` if that ever changes.
+- **nvcc 13.2 against wheels built with 13.4.** Verified: nvcc 13.2 compiles
+  the wheels' RAFT, RMM and CCCL 3.6.0 headers (the wheel's CCCL comes first
+  on the include path), and the 13.4-built `libraft.so`/`librmm.so` run with
+  13.2's cuBLAS, cuSOLVER, cuSPARSE and cuRAND on driver 595 (CUDA 13.2).
+  `libraft.so` references no versioned nvJitLink symbol; `libcuvs.so` does
+  (nvJitLink 13.4, below).
+- **No `strictoverflow` hardening for the shim and the canary.** With
+  `_FORTIFY_SOURCE` and nixpkgs' `-fno-strict-overflow` together, GCC 15
+  rejects RAFT 26.12's `raft/core/error.hpp` under `-Werror`
+  (`-Wformat-truncation`, "null destination pointer"): the message sizes RAFT
+  adds as `int`s could then wrap to 0. The flake drops that hardening flag
+  and keeps `-Werror` and `_FORTIFY_SOURCE`; the release image's compiler
+  never had it. The sanitizer build drops both: under `-fno-strict-overflow`
+  UBSan does not check signed overflow (`exit_test.cpp` overflows one).
 - **SASS and PTX for sm_86** (`CMAKE_CUDA_ARCHITECTURES=86`): the driver runs
   the SASS; the driver cannot JIT 13.2 PTX, so the PTX is inert.
 - **RAPIDS Python wheels skip their loader packages.** `pylibraft` and `rmm`
@@ -1337,9 +1354,11 @@ gates' own tests), `no-syntax-rule`, `no-raw-malloc`,
 
 ## The frozen downstream interface
 
-Frozen at ABI version 1 (`RR_ABI_VERSION`, `raft-abi-version`) by
-L1d. A change to anything in this list is a new ABI version, and the k-means
-canary changes with it in the same pull request:
+Frozen at ABI version 2 (`RR_ABI_VERSION`, `raft-abi-version`). L1d froze
+version 1; version 2 (#7) is for RAPIDS 26.12, where RAFT's streams became
+`cuda::stream_ref`, so `sync_guard` takes one and no longer an
+`rmm::cuda_stream_view`. A change to anything in this list is a new ABI
+version, and the k-means canary changes with it in the same pull request:
 
 - **C:** `rr_view` (152 bytes, its field offsets pinned by
   `tests/c_api_compile_test.c`), `RR_MAX_RANK`, the `RR_DTYPE_*` and
@@ -1355,7 +1374,7 @@ canary changes with it in the same pull request:
   `vector_view`, `has_layout`, `canonical_strides`, `dtype_code`,
   `dtype_name`, `any_extent`, `handle_of`, `device_of`,
   `require_on_device`). Only the four dtype codes of today are frozen; cuVS's
-  int8, uint8 and half arrays need new codes and so ABI version 2 (#8).
+  int8, uint8 and half arrays need new codes and so a new ABI version (#8).
 - **Racket** (`raft/unsafe`): `resources->handle-pointer`,
   `with-array-views` (with its `#:resources [handle r]` clause),
   `status-checker`, `raft-abi-pointer`; `core-test.rkt` pins the export set.
@@ -1366,7 +1385,7 @@ canary changes with it in the same pull request:
   `deposit->list`. A downstream
   detects them by requiring `("raft" #:version "0.2")` or with
   `__has_include(<raftrkt/deposit.hpp>)`; a later change to `rr_deposit`'s
-  layout is version 2.
+  layout is a new ABI version.
 - **Additions at version 1 (#32):** `raftrkt/job.h` (`rr_job_outcome`, 4104
   bytes, its offsets pinned by `tests/c_api_compile_test.c`;
   `RR_JOB_MESSAGE_BYTES`; `rr_job_fn`), `raftrkt/job.hpp` (`run_job`,
@@ -1508,21 +1527,22 @@ since cuSPARSE's error string for it is only "out of memory"). The frozen rule i
   index type, contiguous vectors. Messages are `"X: expected float32, got
   int32"`; the Racket binding prefixes its procedure's name.
 - **`packages.rapids` is the full set** (RAFT, RMM, logger, cuML, cuVS,
-  nvForest, NCCL) and `packages.raft-dev` is the shim's `dev` output (headers
-  and `raftrkt-config.cmake`). The shim itself builds against
-  `rapids.core`, the same `libraft`/`librmm`/logger derivations without
-  cuML, so its checks do not download cuML on CI. The `libcuml-cu13` wheel
-  ships its headers (`include/cuml`), so no source tag is pinned.
-  `libcuvs-cu13` is 26.8.1, the only 26.08 release on PyPI (libcuml requires
-  `==26.8.*`). `libnvforest` (a `NEEDED` of `libcuml.so`) and NCCL (a
-  `NEEDED` of `libcuvs.so`; nixpkgs builds NCCL from source) come from their
-  wheels. cuVS and nvForest join the prefix as `lib64` only: nvForest ships a
-  second CCCL under `include/rapids`, which must not shadow RAFT's.
-- **nvJitLink 13.3 everywhere.** `libcuvs.so` references
-  `__nvJitLinkCreate_13_3`, which 13.2's library lacks, and only one
-  `libnvJitLink.so.13` loads per process, so the flake overrides
-  `cudaPackages_13.libnvjitlink` with `cudaPackages_13_3`'s (13.3.33, which
-  keeps the 13.0 to 13.2 symbols). nvcc and the rest stay 13.2.
+  nvForest, KvikIO, NCCL) and `packages.raft-dev` is the shim's `dev` output
+  (headers and `raftrkt-config.cmake`). The shim itself builds against
+  `rapids.core`, the same `libraft`/`librmm`/logger derivations without cuML,
+  so its checks do not download cuML on CI. The `libcuml-cu13` wheel ships its
+  headers (`include/cuml`), so no source tag is pinned. `libnvforest` (a
+  `NEEDED` of `libcuml.so`), KvikIO (a `NEEDED` of `libcuml.so` and
+  `libcuvs.so`) and NCCL (a `NEEDED` of `libcuvs.so`; nixpkgs builds NCCL from
+  source) come from their wheels. cuVS, nvForest and KvikIO join the prefix as
+  `lib64` only: nvForest ships a second CCCL under `include/rapids`, which
+  must not shadow RAFT's.
+- **nvJitLink 13.4 everywhere.** `libcuvs.so` references
+  `__nvJitLinkCreate_13_4`, which 13.2's library lacks and nixpkgs (13.3 at
+  most) does not carry, and only one `libnvJitLink.so.13` loads per process,
+  so the flake builds `cudaPackages_13.libnvjitlink` from NVIDIA's 13.4.92
+  redistributable (`redistrib_13.4.3.json`), which keeps the older symbols.
+  nvcc and the rest stay 13.2.
 - **The canary links `libcuml.so` directly**, as an imported target:
   `cuml-config.cmake` requires Treelite and nvForest CMake packages that the
   run-time prefix does not carry. It does not link `libraftrkt`. It hides its
@@ -1555,14 +1575,13 @@ since cuSPARSE's error string for it is only "out of memory"). The frozen rule i
   adjusted Rand index 1 (`sklearn.metrics.adjusted_rand_score`), inertia and
   centroids (matched by label) within `1e-4`, on eight data sets covering
   both float types and all four inits.
-- **The twin environment** gains `cuml-cu13`, which imports `cudf` at load,
-  so `cudf`, `pylibcudf`, `libcudf`, `libkvikio`, `nvcomp`, `nvforest`,
-  `treelite`, `numba-cuda`, `cuda-core` and `nvtx` come too, as wheels
-  patched against the same prefix; nixpkgs supplies scikit-learn, pandas,
-  pyarrow, numba and scipy. Their runtime-dependency check is off, since
-  cudf caps pandas, pyarrow and numba just below the pin's versions, and
-  `numba-cuda` 0.30.4 is patched not to register `np.row_stack`, which NumPy
-  2.5 removed. Everything the twin runs imports and fits.
+- **The twin environment** gains `cuml-cu13`, which imports `cudf` at load, so
+  `cudf`, `pylibcudf`, `libcudf`, `nvcomp`, `nvforest`, `treelite`,
+  `numba-cuda-mlir`, `cuda-core` and `nvtx` come too, as wheels patched
+  against the same prefix; nixpkgs supplies scikit-learn, pandas, pyarrow,
+  numba and scipy. Their runtime-dependency check is off, since cudf caps
+  numba just below the pin's version. Everything the twin runs imports and
+  fits.
 - **`status-checker` ran the whole native call in atomic mode**, holding up
   the place; #21 replaced it with an OS thread per call, and #32 restored
   it for short calls and made long calls jobs (below).

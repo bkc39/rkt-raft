@@ -24,7 +24,7 @@ constexpr int64_t pointer_size = 8;
 constexpr int64_t odd_stride = 7;
 constexpr int64_t label_count = 5;
 constexpr int32_t raft_release = 26;
-constexpr int32_t raft_minor = 8;
+constexpr int32_t raft_minor = 12;
 constexpr int32_t other_minor = 10;
 constexpr int64_t too_many_rows = 3000000000;
 constexpr int64_t square_side = 65536;
@@ -89,15 +89,15 @@ TEST(AbiHeader, TheFirstDifferenceIsNamed) {
   rr_abi_tag tag = raftrkt::compiled_abi();
   tag.raft_minor = other_minor;
   EXPECT_EQ(compared(tag),
-            "RAFT: built against 26.08.00, but libraftrkt has 26.10.00");
+            "RAFT: built against 26.12.00, but libraftrkt has 26.10.00");
   tag = raftrkt::compiled_abi();
-  tag.abi_version = 2;
+  tag.abi_version = 3;
   EXPECT_EQ(compared(tag),
-            "ABI version: built against 1, but libraftrkt has 2");
+            "ABI version: built against 2, but libraftrkt has 3");
   tag = raftrkt::compiled_abi();
   tag.rmm_patch = 1;
   EXPECT_EQ(compared(tag),
-            "RMM: built against 26.08.00, but libraftrkt has 26.08.01");
+            "RMM: built against 26.12.00, but libraftrkt has 26.12.01");
   tag = raftrkt::compiled_abi();
   tag.cccl_minor += 1;
   EXPECT_EQ(compared(tag).rfind("CCCL: built against ", 0), 0U);

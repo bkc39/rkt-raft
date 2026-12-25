@@ -22,7 +22,7 @@
   (kmeans-fit X
               #:n-clusters 64
               #:init 'random
-              #:n-init 1
+              #:n-init 6
               #:max-iter 100
               #:tol 1e-12
               #:seed 1

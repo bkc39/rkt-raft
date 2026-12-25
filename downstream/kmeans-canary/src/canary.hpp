@@ -34,7 +34,7 @@ inline std::atomic<uint64_t>& owner_stale() noexcept {
 inline void count_owner_drop(const raft::handle_t& handle) noexcept {
   owner_drops().fetch_add(1, std::memory_order_relaxed);
   const cudaError_t status =
-      cudaStreamQuery(raft::resource::get_cuda_stream(handle).value());
+      cudaStreamQuery(raft::resource::get_cuda_stream(handle).get());
   if (status != cudaSuccess && status != cudaErrorNotReady) {
     owner_stale().fetch_add(1, std::memory_order_relaxed);
   }

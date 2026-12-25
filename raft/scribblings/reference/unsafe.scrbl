@@ -20,7 +20,7 @@ C function expects a handle crashes the process. The C headers check views,
 not pointer types.
 
 The k-means canary in @tt{downstream/kmeans-canary} is built on this module.
-The interface is frozen at ABI version 1 (@secref["ref-unsafe-c"]).
+The interface is frozen at ABI version 2 (@secref["ref-unsafe-c"]).
 
 The examples call the canary's library: set @tt{RAFT_KMEANS_CANARY} to
 @tt{libkmeans_canary.so} to run them. They share these bindings, in which handles and views cross as plain
@@ -763,8 +763,11 @@ The C side is the public C headers of @tt{libraftrkt} (@tt{core.h},
 two header-only C++ helpers, shipped with a CMake package
 (@tt{find_package(raftrkt)} defines @tt{raftrkt::headers}, which links
 @tt{raft::raft}). A downstream library compiles against them and the same
-RAPIDS 26.08 libraries and headers as @tt{libraftrkt}, and does not link
-@tt{libraftrkt}.
+RAPIDS 26.12 libraries and headers as @tt{libraftrkt}, and does not link
+@tt{libraftrkt}. A library that uses cuVS or cuML also needs the driver's
+@tt{libnvidia-gpucomp}, which @racketmodname[raft] alone does not. With driver
+595 on Ubuntu it is in the package @tt{libnvidia-gl-595}, which the headless
+driver packages do not pull in.
 
 @bold{The handle.} @tt{int rr_resources_handle(rr_resources* resources,
 void** out)} sets @racket[out] to @tt{NULL}, then to the
@@ -796,7 +799,7 @@ lives, and only for work ordered on the buffer's stream.
 
 @bold{@tt{raftrkt/abi.h}.} The @tt{rr_abi_tag} struct (56 bytes: twelve
 @tt{int32_t} fields and the @tt{int64_t} handle size), @tt{RR_ABI_VERSION}
-(1), and, for C and C++, @tt{int rr_abi_compare(const rr_abi_tag* built,
+(2), and, for C and C++, @tt{int rr_abi_compare(const rr_abi_tag* built,
 const rr_abi_tag* loaded, char* why, size_t why_size)}, which answers 0 when
 the tags agree and otherwise 1, writing the first difference into @tt{why}.
 For C++, @tt{raftrkt::compiled_abi()} is the tag of the headers being
@@ -1050,7 +1053,9 @@ this module; and the rules a downstream entry point keeps: run inside
 @tt{translate_exceptions}, select the handle's device, refuse arrays on
 another device, read arrays only through @tt{view.hpp}, and synchronise the
 handle's stream on every exit. A change to any of them is a new ABI version,
-with the canary changed in the same pull request. Additions at version 1
+with the canary changed in the same pull request. Version 2 (#7) is for RAPIDS
+26.12: @tt{sync_guard} takes a @tt{cuda::stream_ref}, where version 1 took an
+@tt{rmm::cuda_stream_view}. Additions at version 1
 (#22, #32): @tt{rr_deposit}, @tt{RR_MAX_REGIONS}, the @tt{RR_DEPOSIT_*}
 states, @tt{rr_release_fn}, @tt{deposit.hpp}, @racket[deposit],
 @racket[deposit?], @racket[with-deposits], @racket[deposit->list],

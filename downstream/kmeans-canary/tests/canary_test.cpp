@@ -64,11 +64,16 @@ predicted predict(const resources& res, device_array& centroids,
 TEST(Abi, TheCanaryAcceptsTheShimItWasBuiltWith) {
   EXPECT_EQ(outcome(kc_check_abi(rr_abi())), "accepted");
   rr_abi_tag forged = *rr_abi();
-  forged.raft_minor += 2;
+  forged.raft_minor -= 2;
   EXPECT_EQ(outcome(kc_check_abi(&forged)),
-            "RAFT: built against 26.08.00, but libraftrkt has 26.10.00; "
+            "RAFT: built against 26.12.00, but libraftrkt has 26.10.00; "
             "build both against the same rapids package set");
   EXPECT_EQ(kc_last_error_kind(), RR_ERROR_LOGIC);
+  forged = *rr_abi();
+  forged.abi_version = 1;
+  EXPECT_EQ(outcome(kc_check_abi(&forged)),
+            "ABI version: built against 2, but libraftrkt has 1; "
+            "build both against the same rapids package set");
 }
 
 struct blob_run {

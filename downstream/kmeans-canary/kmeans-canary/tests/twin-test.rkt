@@ -100,7 +100,7 @@
     (check-true (close? (fitted-fit-inertia f) (hash-ref twin 'inertia) tolerance) spec)
     (check-true matched? (format "every canary cluster has a cuML cluster: ~a" spec))
     (check-true (and worst (<= worst tolerance)) spec))
-  (check-equal? (hash-ref (first results) 'version) "26.08.00")
+  (check-equal? (hash-ref (first results) 'version) "26.12.00")
   (for ([init (in-list overlapping-inits)])
     (define inertias
       (for/list ([f (in-list fits)]

@@ -64,7 +64,7 @@ std::vector<int32_t> host_labels(const rr_view* labels, int32_t n_clusters,
 template <typename Index>
 void cluster_graph(const raft::handle_t& handle, const rr_view* labels,
                    int32_t n_clusters, rr_deposit* out) {
-  cudaStream_t stream = raft::resource::get_cuda_stream(handle).value();
+  cudaStream_t stream = raft::resource::get_cuda_stream(handle).get();
   const std::vector<int32_t> classes = host_labels(labels, n_clusters, stream);
   const auto k = static_cast<std::size_t>(n_clusters < 0 ? 0 : n_clusters);
   std::vector<Index> indptr(k + 1, 0);
@@ -108,7 +108,7 @@ void csr_copy(const raft::handle_t& handle, const csr_input& in,
               rr_deposit* out) {
   const auto p = raftrkt::csr_parts<const T, const Index>(
       in.indptr, in.indices, in.data, raftrkt::any_extent, in.cols, nullptr);
-  cudaStream_t stream = raft::resource::get_cuda_stream(handle).value();
+  cudaStream_t stream = raft::resource::get_cuda_stream(handle).get();
   auto owner =
       std::make_unique<raftrkt::csr_buffers<T, Index>>(handle, p.rows, 0);
   copy(owner->indptr, p.indptr, stream);
@@ -134,7 +134,7 @@ struct csr_output {
 template <typename Index>
 void assignment_graph(const raft::handle_t& handle, const rr_view* labels,
                       int32_t n_clusters, const csr_output& out) {
-  cudaStream_t stream = raft::resource::get_cuda_stream(handle).value();
+  cudaStream_t stream = raft::resource::get_cuda_stream(handle).get();
   const std::vector<int32_t> classes = host_labels(labels, n_clusters, stream);
   const auto n = static_cast<int64_t>(classes.size());
   const auto p = raftrkt::csr_parts<float, Index>(

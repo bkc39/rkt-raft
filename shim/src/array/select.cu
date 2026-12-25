@@ -3,9 +3,9 @@
 #include <thrust/iterator/counting_iterator.h>
 
 #include <cstdint>
+#include <cuda/stream>
 #include <raft/core/handle.hpp>
 #include <raft/core/resource/cuda_stream.hpp>
-#include <rmm/cuda_stream_view.hpp>
 #include <rmm/exec_policy.hpp>
 
 #include "array/gather.hpp"
@@ -30,7 +30,7 @@ int64_t count_nonzero(const raft::handle_t& handle, const Mask* mask,
   if (n == 0) {
     return 0;
   }
-  const rmm::cuda_stream_view stream = raft::resource::get_cuda_stream(handle);
+  const cuda::stream_ref stream = raft::resource::get_cuda_stream(handle);
   return thrust::count_if(rmm::exec_policy(stream), mask, mask + n,
                           nonzero<Mask>{});
 }
@@ -38,7 +38,7 @@ int64_t count_nonzero(const raft::handle_t& handle, const Mask* mask,
 template <typename Mask>
 void nonzero_positions(const raft::handle_t& handle, const Mask* mask,
                        int64_t n, int64_t* out) {
-  const rmm::cuda_stream_view stream = raft::resource::get_cuda_stream(handle);
+  const cuda::stream_ref stream = raft::resource::get_cuda_stream(handle);
   const thrust::counting_iterator<int64_t> first(0);
   thrust::copy_if(rmm::exec_policy(stream), first, first + n, mask, out,
                   nonzero<Mask>{});

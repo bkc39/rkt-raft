@@ -365,6 +365,14 @@ volatile int shifted = 0;
   std::exit(0);
 }
 
+volatile int overflowed = 0;
+
+[[noreturn]] void overflows_and_exits() {
+  volatile int most = std::numeric_limits<int>::max();
+  overflowed = most + 1;
+  std::exit(0);
+}
+
 [[noreturn]] void queued_job_counts() {
   alarm(backstop_limit_seconds);
   rr_resources* r = host();
@@ -474,5 +482,10 @@ TEST_F(ExitDeathTest, ALeakInASkippedChildIsNotChecked) {
 TEST_F(ExitDeathTest, UndefinedBehaviourInAChildFailsOnItsStderr) {
   RR_EXPECT_EXIT(shifts_too_far_and_exits(), ::testing::ExitedWithCode(1),
                  "shift exponent 32 is too large");
+}
+
+TEST_F(ExitDeathTest, SignedOverflowInAChildFailsOnItsStderr) {
+  RR_EXPECT_EXIT(overflows_and_exits(), ::testing::ExitedWithCode(1),
+                 "signed integer overflow");
 }
 #endif

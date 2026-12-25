@@ -135,7 +135,7 @@ class GatherTest : public ::testing::Test {
     EXPECT_EQ(rr_resources_handle(r, &handle), RR_OK) << rr_last_error();
     return raft::resource::get_cuda_stream(
                *static_cast<const raft::handle_t*>(handle))
-        .value();
+        .get();
   }
 
   rr_resources* resources_ = nullptr;

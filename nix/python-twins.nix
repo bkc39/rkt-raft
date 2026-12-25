@@ -60,7 +60,7 @@ let
         extra = {
           # They also name the RAPIDS loader packages (libraft-cu13 and the
           # rest), whose libraries the native prefixes provide instead, and
-          # cudf caps pandas, pyarrow and numba below the nixpkgs pin's.
+          # cudf caps numba below the nixpkgs pin's.
           dontCheckRuntimeDeps = true;
         };
       }
@@ -73,23 +73,9 @@ let
     root = "nvidia/libnvcomp";
     dirs = [ "lib64" ];
     wheel = {
-      version = "5.3.0.16";
-      url = "${pypi}/8d/50/df4132c3e4171462130ddfc793e042fb8724d68249f14c16eff44236d5d2/nvidia_libnvcomp_cu13-5.3.0.16-py3-none-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl";
-      sha256 = "8bf2594c9a3d83bf485c95bffa8ac6406d98b5407ca9e8d9bef5e8fb5d6f5116";
-    };
-  };
-
-  libkvikio = rapids.wheelPrefix {
-    pname = "libkvikio-cu13";
-    root = "libkvikio";
-    dirs = [ "lib64" ];
-    deps = [
-      rapids
-      zlib
-    ];
-    wheel = {
-      url = "${pypi}/29/71/d724f4c4125feda81350550aeb401bf999f9bd29b7466f1ff241e8441520/libkvikio_cu13-26.8.0-py3-none-manylinux_2_28_x86_64.whl";
-      sha256 = "6356b6c624086817e067eef25a961667951f85c594449aad7053aaa4be9dc3b9";
+      version = "6.0.0.12";
+      url = "${pypi}/25/4d/13c2fe98da55aa5155211c3579582bbe1fe17c9b6856d5a4267e4c70ac77/nvidia_libnvcomp_cu13-6.0.0.12-py3-none-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl";
+      sha256 = "d1cf156f7885b9b1ad17ac0059b678e04869466f81207e51fed330f8ffbfcd5a";
     };
   };
 
@@ -99,29 +85,26 @@ let
     dirs = [ "lib64" ];
     deps = [
       rapids
-      libkvikio
       libnvcomp
       zlib
     ];
     wheel = {
-      version = "26.8.1";
-      url = "${pypi}/2e/1f/19ff9f3f6706ceb8d16af9ccfcad0850e41588283c08fe6e1a7ca0f13fae/libcudf_cu13-26.8.1-py3-none-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl";
-      sha256 = "6d15014328be85d648b748aee252b978e22092c6ade2bb50d400aa8e1be1ae1f";
+      url = "${pypi}/e5/85/78c5b3418ca45eb1419f5da6a8330fc774d90e12885585d3f38e284c5e28/libcudf_cu13-26.12.0-py3-none-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl";
+      sha256 = "456a06e8297f226631ff0049e516047e44bc8a87b6d240484553c7ad0a36054f";
     };
   };
 
   cudfLibs = [
     libcudf
-    libkvikio
     libnvcomp
   ];
 in
 {
   cuda-pathfinder = wheel {
     pname = "cuda-pathfinder";
-    version = "1.8.2";
-    url = "${pypi}/98/59/239c7259e669c46ddbcac0aa60e3a0ef00bfeaaa687f905b24dd6a7a10fe/cuda_pathfinder-1.8.2-py3-none-any.whl";
-    sha256 = "4e65059febdb4d19d5cbc4798677e19db2b582f2f702f457b609e571690d357e";
+    version = "1.9.1";
+    url = "${pypi}/62/8e/e6101ff068e7e78b362879ffc0c7cbfe68c9742943c9b034f009fe19f88f/cuda_pathfinder-1.9.1-py3-none-any.whl";
+    sha256 = "b743c132f90ad2d1e71d43fd28f31ebcde518f943e50fd44aca62b2a80d5230d";
   };
 
   cuda-bindings = wheel {
@@ -134,9 +117,9 @@ in
 
   rmm-cu13 = rapidsWheel {
     pname = "rmm-cu13";
-    version = "26.8.0";
-    url = "${pypi}/33/5a/8146d352b3232a637f2055b27462a7d08a7ed3698d2092bc7cd9f21982a0/rmm_cu13-26.8.0-cp311-abi3-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl";
-    sha256 = "cf696080ee307d9067eb3e283f0bab84aef82302dcd844ad98229025ef0ff058";
+    version = "26.12.0";
+    url = "${pypi}/8f/f6/db9345f0d0c730e1d30e9f783e0df224af7324185b9d5c4a8f107727c3ec/rmm_cu13-26.12.0-cp312-abi3-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl";
+    sha256 = "639a84c04dac566216a6852e96e9efb911a3aba42d53eb4fe556eb4e5f450be3";
     dependencies = [
       self.cuda-bindings
       self.numpy
@@ -145,9 +128,9 @@ in
 
   pylibraft-cu13 = rapidsWheel {
     pname = "pylibraft-cu13";
-    version = "26.8.0";
-    url = "${pypi}/25/7e/997b324730fa3719e1d77ce4ab30ddba6b7330365ba3bd22f3a9c8a14eed/pylibraft_cu13-26.8.0-cp311-abi3-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl";
-    sha256 = "025461bafc04c6f6cec061d1d1322d402dde568935289ae2ffd238fd0d4de134";
+    version = "26.12.0";
+    url = "${pypi}/fd/d6/919007c901b5a0acc3cd7beb9ec9cb2b319fdacc8a52977fc55fab3bbf18/pylibraft_cu13-26.12.0-cp312-abi3-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl";
+    sha256 = "2a58971af6072ae01f6571c923b519b4620351131f067b885985f000a4e77530";
     dependencies = [
       self.cuda-bindings
       self.numpy
@@ -187,27 +170,18 @@ in
     ];
   };
 
-  numba-cuda = wheel {
-    pname = "numba-cuda";
-    version = "0.30.4";
-    url = "${pypi}/df/73/8934508d27efd9a930489059b980bc1e75336574be31bffb284a9e782fa7/numba_cuda-0.30.4-cp314-cp314-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl";
-    sha256 = "ec8e14ab7d4ecacaa1ff8d662efe5ab3c268e2f1cdad0330d28804b0d19a78c1";
+  numba-cuda-mlir = wheel {
+    pname = "numba-cuda-mlir";
+    version = "0.6.1";
+    url = "${pypi}/29/bd/071189bc9bc791d9a448f8bb961475b778d2a70898ea2290ef01f98bfdc1/numba_cuda_mlir-0.6.1-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl";
+    sha256 = "a5b73549efcba5a8348a6ed86d59f917f2ddc23db5d8694935641f5226398a24";
+    libs = [ zlib ];
     dependencies = [
       self.cuda-bindings
       self.cuda-core
       self.cuda-pathfinder
-      self.numba
-      self.packaging
+      self.numpy
     ];
-    extra = {
-      # numba-cuda 0.30.4 registers np.row_stack, which NumPy 2.5 (the pin's)
-      # removed.
-      postInstall = ''
-        substituteInPlace $out/${self.python.sitePackages}/numba_cuda/numba/cuda/np/arrayobj.py \
-          --replace-fail "    overload(np.row_stack)(impl_np_vstack)" \
-                         "    if hasattr(np, 'row_stack'): overload(np.row_stack)(impl_np_vstack)"
-      '';
-    };
   };
 
   nvtx = wheel {
@@ -219,9 +193,9 @@ in
 
   treelite = wheel {
     pname = "treelite";
-    version = "4.7.2";
-    url = "${pypi}/02/97/531e12ab4a78a4df24a1aae31bc2416318042f0dc6ba974d4cc6898ea9a0/treelite-4.7.2-py3-none-manylinux_2_28_x86_64.whl";
-    sha256 = "b86f0613ab8164b401cf542550c12c0633f8fb0ac0373888f9a7a04a2d47f42a";
+    version = "4.8.1";
+    url = "${pypi}/d9/bd/bdf98128649f8ec31eca6608d7a6873e8f614bdbd30daee83e5d052112fa/treelite-4.8.1-py3-none-manylinux_2_28_x86_64.whl";
+    sha256 = "fc63ee75e5b262a8b68cb141af169daf702f6da96fc0c661795c49ac75a04607";
     dependencies = [
       self.numpy
       self.packaging
@@ -231,9 +205,9 @@ in
 
   pylibcudf-cu13 = rapidsWheel {
     pname = "pylibcudf-cu13";
-    version = "26.8.1";
-    url = "${pypi}/19/10/7968baec0b2d276e36d68ee8108473a94575bf41b1c0d3be598ae8aa6a42/pylibcudf_cu13-26.8.1-cp311-abi3-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl";
-    sha256 = "0de721c79a4281db4a76bad05ded2962234f95cb31a9ee9ec4dbf59d03d1d062";
+    version = "26.12.0";
+    url = "${pypi}/a1/20/a5551842d3c9baa020a97834d015b282ee7d0ddc7d347578ba0394d5f109/pylibcudf_cu13-26.12.0-cp312-abi3-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl";
+    sha256 = "6417317d51ced961ec0f5f546a2798beeae8369bbfcaff662c1e652874d76877";
     libs = cudfLibs;
     dependencies = [
       self.cuda-bindings
@@ -244,9 +218,9 @@ in
 
   cudf-cu13 = rapidsWheel {
     pname = "cudf-cu13";
-    version = "26.8.1";
-    url = "${pypi}/72/5f/cd12e0d44c2284079c436808c357b8798940642b0ca87ee7333bbf3dfef5/cudf_cu13-26.8.1-cp311-abi3-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl";
-    sha256 = "3d111060e5d9685491211c3fe637e77a0621d3820da3ee0d017f934def02e6c5";
+    version = "26.12.0";
+    url = "${pypi}/f5/3d/79f5ca2aa9e186519b97c49de3dea70692ef837846411db2d55405752b54/cudf_cu13-26.12.0-cp312-abi3-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl";
+    sha256 = "8b77ee88f8959ccef913d8b9120e80665ff67baa27e61a8f50c84a80de93f880";
     libs = cudfLibs;
     dependencies = [
       self.cachetools
@@ -254,7 +228,7 @@ in
       self.cupy-cuda13x
       self.fsspec
       self.numba
-      self.numba-cuda
+      self.numba-cuda-mlir
       self.numpy
       self.nvtx
       self.packaging
@@ -268,11 +242,12 @@ in
 
   nvforest-cu13 = rapidsWheel {
     pname = "nvforest-cu13";
-    version = "26.8.0";
-    url = "${pypi}/a7/ea/32021f1bd3e6cad97c3be607d32d7796f303164a0fea323649913e1af423/nvforest_cu13-26.8.0-cp311-abi3-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl";
-    sha256 = "067152f3dbec3ba62de21a49fe7c802fc4ae40ecec74bbb480f7125cdc61e9af";
+    version = "26.12.0";
+    url = "${pypi}/39/40/09eb32189c32a0e78e206bce1a690e42cd765d1648398f772092a50349b2/nvforest_cu13-26.12.0-cp312-abi3-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl";
+    sha256 = "ed1688685e117057ec9cbc042a0461a56b488eec4ff436a5fd5aef5eeb80a107";
     dependencies = [
       self.cuda-bindings
+      self.cuda-core
       self.cupy-cuda13x
       self.numpy
       self.pylibraft-cu13
@@ -283,16 +258,15 @@ in
 
   cuml-cu13 = rapidsWheel {
     pname = "cuml-cu13";
-    version = "26.8.0";
-    url = "${pypi}/d6/0b/391de929589fb60a71349ae7c05f32453fb3b7335886dc6f2268d5036914/cuml_cu13-26.8.0-cp311-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl";
-    sha256 = "176609835a0e06e9604227a597146e70f7f7caa11b736bdf7746725e4941680d";
+    version = "26.12.0";
+    url = "${pypi}/fd/99/ba752fd61981987d3412ac4782d542e7c1783dd0ee9aae39d2652f97f92c/cuml_cu13-26.12.0-cp312-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl";
+    sha256 = "c4d77f83146c8b82a8f264a239899bac5a2e125626580fabecfe5126644101ad";
     dependencies = [
       self.cudf-cu13
       self.cuda-bindings
+      self.cuda-core
       self.cupy-cuda13x
       self.joblib
-      self.numba
-      self.numba-cuda
       self.numpy
       self.nvforest-cu13
       self.packaging

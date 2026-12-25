@@ -74,7 +74,7 @@ comparison parse_comparison(const char* name) {
 void settle_across(const rr_buffer& src, const rr_buffer& other) {
   if (other.owner.get() != src.owner.get()) {
     cuda_check(cudaStreamSynchronize(
-                   raft::resource::get_cuda_stream(*src.owner).value()),
+                   raft::resource::get_cuda_stream(*src.owner).get()),
                "cudaStreamSynchronize");
   }
 }

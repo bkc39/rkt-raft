@@ -66,7 +66,7 @@ struct rr_holder {
 namespace rr {
 
 struct owned_handle {
-  owned_handle() : handle{stream.view()} {}
+  owned_handle() : handle{stream} {}
   rmm::cuda_stream stream;
   raft::handle_t handle;
 };
@@ -79,7 +79,7 @@ inline std::size_t size_of(const rr_buffer& buffer) noexcept {
   return buffer.keep ? buffer.adopted_bytes : buffer.data.size();
 }
 
-inline rmm::cuda_stream_view stream_of(const rr_buffer& buffer) {
+inline cuda::stream_ref stream_of(const rr_buffer& buffer) {
   return buffer.keep ? raft::resource::get_cuda_stream(*buffer.owner)
                      : buffer.data.stream();
 }

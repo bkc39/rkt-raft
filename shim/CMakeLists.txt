@@ -26,7 +26,6 @@ set(CMAKE_CUDA_STANDARD_REQUIRED ON)
 set(CMAKE_CUDA_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-add_compile_definitions(CCCL_IGNORE_DEPRECATED_STREAM_REF_HEADER)
 add_compile_options($<$<COMPILE_LANGUAGE:CUDA>:--threads=1>)
 
 include(cmake/RaftrktWarnings.cmake)
@@ -173,6 +172,8 @@ if(BUILD_TESTING)
   endfunction()
   raftrkt_add_abi_fixture(raftrkt_stale_abi tests/probe/abi_tag.c
     "RR_FIXTURE_ABI_VERSION=(RR_ABI_VERSION + 1)")
+  raftrkt_add_abi_fixture(raftrkt_abi_1 tests/probe/abi_tag.c
+    RR_FIXTURE_ABI_VERSION=1)
   raftrkt_add_abi_fixture(raftrkt_abi_only tests/probe/abi_tag.c
     RR_FIXTURE_ABI_VERSION=RR_ABI_VERSION)
   raftrkt_add_abi_fixture(raftrkt_null_abi tests/probe/null_abi.c)
@@ -189,7 +190,7 @@ install(FILES cmake/raftrkt-config.cmake DESTINATION ${RAFTRKT_CMAKE_DIR})
 
 if(BUILD_TESTING AND DEFINED RAFTRKT_TESTS_PREFIX)
   install(TARGETS raftrkt_tests raftrkt_error_tests raftrkt_probe
-    raftrkt_stale_abi raftrkt_abi_only raftrkt_null_abi
+    raftrkt_stale_abi raftrkt_abi_1 raftrkt_abi_only raftrkt_null_abi
     RUNTIME DESTINATION ${RAFTRKT_TESTS_PREFIX}/bin
     LIBRARY DESTINATION ${RAFTRKT_TESTS_PREFIX}/lib)
 endif()

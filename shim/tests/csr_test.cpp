@@ -240,8 +240,7 @@ std::string refusal(void (*call)(const raft::handle_t&)) {
   return "no refusal";
 }
 
-std::string refused_buffers(void (*shrink)(float_buffers&,
-                                           rmm::cuda_stream_view)) {
+std::string refused_buffers(void (*shrink)(float_buffers&, cuda::stream_ref)) {
   const raft::handle_t handle;
   rr_deposit record{};
   record.handle = &handle;
@@ -260,11 +259,11 @@ std::string refused_buffers(void (*shrink)(float_buffers&,
 
 TEST(CsrBuffers, RefuseAnEmptyIndptrAndShortDataBeforeTheClaim) {
   RR_REQUIRE_GPU();
-  EXPECT_EQ(refused_buffers([](float_buffers& b, rmm::cuda_stream_view s) {
+  EXPECT_EQ(refused_buffers([](float_buffers& b, cuda::stream_ref s) {
               b.indptr.resize(0, s);
             }),
             "out: indptr: expected at least 1 element, got 0");
-  EXPECT_EQ(refused_buffers([](float_buffers& b, rmm::cuda_stream_view s) {
+  EXPECT_EQ(refused_buffers([](float_buffers& b, cuda::stream_ref s) {
               b.data.resize(4, s);
             }),
             "out: data: expected 5 elements, got 4");

@@ -203,15 +203,15 @@
   "current-exit-wait: expected a non-negative real number of seconds, given +nan.0")
  ""
  "")
-((raft-version) (values "\"26.08.00\"\n") "" "")
+((raft-version) (values "\"26.12.00\"\n") "" "")
 ((match-define
   (list year month _)
   (map string->number (string-split (raft-version) ".")))
  (values "")
  ""
  "")
-((list year month) (values "'(26 8)\n") "" "")
-((>= (+ (* 100 year) month) 2608) (values "#t\n") "" "")
+((list year month) (values "'(26 12)\n") "" "")
+((>= (+ (* 100 year) month) 2612) (values "#t\n") "" "")
 ((define (require-raft-release! wanted)
    (unless (string=? (raft-version) wanted)
      (error
@@ -222,25 +222,25 @@
  (values "")
  ""
  "")
-((require-raft-release! "26.08.00") (values "") "" "")
+((require-raft-release! "26.12.00") (values "") "" "")
 ((require-raft-release! "26.10.00")
- (raise "my-pipeline: built for RAFT 26.10.00, but this is RAFT 26.08.00")
+ (raise "my-pipeline: built for RAFT 26.10.00, but this is RAFT 26.12.00")
  ""
  "")
 ((raft-abi)
  (values
-  "#<raft-abi raft 26.08.00 rmm 26.08.00 cccl 3.4.3 cuda-runtime 13.2 version 1 resource-types 22 handle-size 32>\n")
+  "#<raft-abi raft 26.12.00 rmm 26.12.00 cccl 3.6.0 cuda-runtime 13.2 version 2 resource-types 23 handle-size 32>\n")
  ""
  "")
 ((match-define (raft-abi #:raft raft #:cuda-runtime cuda-runtime) (raft-abi))
  (values "")
  ""
  "")
-((list raft cuda-runtime) (values "'(\"26.08.00\" \"13.2\")\n") "" "")
+((list raft cuda-runtime) (values "'(\"26.12.00\" \"13.2\")\n") "" "")
 ((define (support-status abi)
    (match
     abi
-    ((raft-abi #:raft "26.08.00") 'supported)
+    ((raft-abi #:raft "26.12.00") 'supported)
     ((raft-abi #:raft other) (list 'untested other))))
  (values "")
  ""
@@ -278,12 +278,12 @@
 ((match-let
   (((raft-abi #:raft raft #:rmm rmm #:cccl cccl) (raft-abi)))
   (format "raft=~a rmm=~a cccl=~a" raft rmm cccl))
- (values "\"raft=26.08.00 rmm=26.08.00 cccl=3.4.3\"\n")
+ (values "\"raft=26.12.00 rmm=26.12.00 cccl=3.6.0\"\n")
  ""
  "")
 ((define abi (raft-abi)) (values "") "" "")
 ((raft-abi? abi) (values "#t\n") "" "")
-((raft-abi-version abi) (values "1\n") "" "")
+((raft-abi-version abi) (values "2\n") "" "")
 ((raft-abi-cuda-runtime abi) (values "\"13.2\"\n") "" "")
 ((equal? abi (raft-abi)) (values "#t\n") "" "")
 ((equal? abi (struct-copy raft-abi abi (rmm "26.10.00")))

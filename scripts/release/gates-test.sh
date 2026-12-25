@@ -285,14 +285,12 @@ want_refused versions-dependency "raft depends on $RELEASE_NATIVE_PACKAGE #:vers
 version_check versions-wrong-tag "$versions/$native_version/$RELEASE_NATIVE_PACKAGE" "$versions/raft" "v$native_version.0"
 want_refused versions-wrong-tag "tag v$native_version.0 does not name version $native_version (want v$native_version)"
 
-for copyright in "Copyright (c) 2016 Gabi Melman." \
-  "Copyright (c) 2012 - present, Victor Zverovich and {fmt} contributors"; do
-  grep -qF "$copyright" "$here/../../$RELEASE_NATIVE_PACKAGE/NOTICE" ||
-    problem "NOTICE: lacks \"$copyright\", which librapids_logger.so's spdlog and {fmt} need"
-done
+copyright="Copyright (c) 2016 Gabi Melman."
+grep -qF "$copyright" "$here/../../$RELEASE_NATIVE_PACKAGE/NOTICE" ||
+  problem "NOTICE: lacks \"$copyright\", which librapids_logger.so's spdlog needs"
 readme=$(tr -s ' \n' ' ' <"$here/../../README.md")
-[[ $readme == *"spdlog 1.14.1 and {fmt} 10.2.1, MIT"* ]] ||
-  problem "README.md: the licence summary lacks spdlog 1.14.1 and {fmt} 10.2.1, MIT"
+[[ $readme == *"spdlog 1.14.1, MIT"* ]] ||
+  problem "README.md: the licence summary lacks spdlog 1.14.1, MIT"
 
 racket "$here/catalog.rkt" license "$here/../../$RELEASE_NATIVE_PACKAGE" >"$work/license.out" 2>&1 ||
   problem "license: $(cat "$work/license.out")"
@@ -378,6 +376,21 @@ STUB_EXIT=18 fetch_case fetch-truncated 200 "$here/../../raft/info.rkt" 18 ""
 fetch_case fetch-no-native 200 "$work/no-native/info.rkt" 1 ""
 grep -qF "has no (define native-version" "$work/fetch-no-native.err" ||
   problem "fetch-native: a missing native-version was not named: $(cat "$work/fetch-no-native.err")"
+
+raft_case() {
+  local wheel=$1 found=$2 want_status=$3 want_err=$4 status=0 err
+  err=$(RELEASE_WHEEL_LIBRAFT="$wheel" && release_want_raft "$found" 2>&1) || status=$?
+  [ "$status" = "$want_status" ] && [ "$err" = "$want_err" ] ||
+    problem "release_want_raft $found for $wheel: exited $status printing '$err', want $want_status and '$want_err'"
+}
+raft_case "$RELEASE_PYPI/libraft_cu13-26.8.0-py3-none-any.whl" 26.08.00 0 ""
+raft_case "$RELEASE_PYPI/libraft_cu13-26.12.0-py3-none-any.whl" 26.08.00 1 \
+  "the installed raft reports RAFT 26.08.00, but RELEASE_WHEEL_LIBRAFT pins 26.12.00"
+raft_case "$RELEASE_PYPI/libraft_cu13-26.12.0-py3-none-any.whl" "" 1 \
+  "the installed raft reports RAFT , but RELEASE_WHEEL_LIBRAFT pins 26.12.00"
+
+grep -qE '^ +release_want_raft "\$\(racket .*\(raft-version\)' "$here/install-test.sh" ||
+  problem "install-test.sh: the gpu phase does not pass the installed raft's release to release_want_raft"
 
 for path in "raft/**" "$RELEASE_NATIVE_PACKAGE/**"; do
   grep -qxF "      - $path" "$here/../../.github/workflows/release.yml" ||

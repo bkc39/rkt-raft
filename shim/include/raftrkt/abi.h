@@ -11,7 +11,7 @@
 extern "C" {
 #endif
 
-#define RR_ABI_VERSION 1
+#define RR_ABI_VERSION 2
 
 struct rr_abi_tag {
   int32_t abi_version;

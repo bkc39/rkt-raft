@@ -4,7 +4,8 @@ Racket bindings to [NVIDIA RAFT](https://github.com/rapidsai/raft): CUDA device
 arrays and primitives, and the base for Racket cuML bindings.
 
 Linux on x86-64 with an NVIDIA GPU (compute capability 7.5 or newer), a
-CUDA 13 driver (release 580 or newer) and Racket 9.3:
+CUDA 13 driver (release 580 or newer; RAPIDS 26.12 is tested on release 595)
+and Racket 9.3:
 
 ```bash
 raco pkg install raft
@@ -37,14 +38,18 @@ SKIP lines has not tested what was skipped. Contributors and agents:
 ### Native bindings
 
 A downstream shim (the cuML binding, the k-means canary) compiles against the
-raftrkt headers and the RAPIDS 26.08 prefix that `libraftrkt` was built with,
+raftrkt headers and the RAPIDS 26.12 prefix that `libraftrkt` was built with,
 and never another RAPIDS. The flake provides them as `packages.raft-dev` (the
 headers and `find_package(raftrkt)`), `packages.shim` (`libraftrkt`) and
 `packages.rapids` (RAFT, RMM, cuML, cuVS and their libraries); a package
 outside this repository takes the flake as an input and uses them. The
 canary's derivation, `kmeansCanary` in `flake.nix`, is the pattern, and
 `downstream/kmeans-canary/` a minimal cuML binding on the frozen interface in
-`raft/unsafe`:
+`raft/unsafe`.
+
+A binding that uses cuVS or cuML also needs the driver's `libnvidia-gpucomp`,
+which raft alone does not. With driver 595 on Ubuntu it is in the package
+`libnvidia-gl-595`, which the headless driver packages do not pull in.
 
 ```bash
 nix build --max-jobs 1 --cores 4 .#kmeans-canary
@@ -56,7 +61,7 @@ export RAFT_KMEANS_CANARY=$PWD/result/lib/libkmeans_canary.so   # nix develop se
 rkt-raft is Apache-2.0 (`LICENSE`). The repository holds only its own code.
 The `raft-x86_64-linux` package on GitHub Releases redistributes, unmodified,
 `librmm.so` and `librapids_logger.so` (Apache-2.0; the latter statically links
-spdlog 1.14.1 and {fmt} 10.2.1, MIT) and, statically linked into
+spdlog 1.14.1, MIT) and, statically linked into
 `libraftrkt.so`, the CUDA runtime (`cudart_static`, under NVIDIA's CUDA EULA;
 `raft-x86_64-linux/NOTICE`). What rkt-raft builds on:
 
