@@ -507,6 +507,53 @@
  (values "5.0\n")
  ""
  "")
+((define packed
+   (apply
+    bytes-append
+    (for/list
+     ((x (in-list '(1.0 2.0 3.0 4.0))))
+     (real->floating-point-bytes x 4 #f))))
+ (values "")
+ ""
+ "")
+((bytes->device-array packed '(2 2) #:dtype 'float32)
+ (values
+  "#<device-matrix float32[2×2] row-major cuda:0\n [[1.0 2.0]\n  [3.0 4.0]]>\n")
+ ""
+ "")
+((define contents (bytes-append #"MAT1" packed)) (values "") "" "")
+((bytes->device-array contents '(4) #:dtype 'float32 #:start 4)
+ (values "#<device-vector float32[4] cuda:0 [1.0 2.0 3.0 4.0]>\n")
+ ""
+ "")
+((bytes->device-array (subbytes contents 0 12) '(4) #:dtype 'float32 #:start 4)
+ (raise
+  "bytes->device-array: float32 elements of shape (4) take 16 bytes from #:start 4, but there are only 12")
+ ""
+ "")
+((device-array->bytes (list*->device-matrix '((1 2) (3 4)) #:dtype 'int32))
+ (values "#\"\\1\\0\\0\\0\\2\\0\\0\\0\\3\\0\\0\\0\\4\\0\\0\\0\"\n")
+ ""
+ "")
+((define columns
+   (list*->device-matrix '((1 2) (3 4)) #:dtype 'int32 #:layout 'col-major))
+ (values "")
+ ""
+ "")
+((device-array->bytes columns)
+ (values "#\"\\1\\0\\0\\0\\2\\0\\0\\0\\3\\0\\0\\0\\4\\0\\0\\0\"\n")
+ ""
+ "")
+((define tagged-nan (integer->integer-bytes 2143363909 4 #f #f))
+ (values "")
+ ""
+ "")
+((define tagged (bytes->device-array tagged-nan '(1) #:dtype 'float32))
+ (values "")
+ ""
+ "")
+((device-vector->list tagged) (values "'(+nan.0)\n") "" "")
+((equal? (device-array->bytes tagged) tagged-nan) (values "#t\n") "" "")
 ((define G
    (list*->device-csr-matrix
     '((0 1.5 0 0) (0 0 0 0) (2 0 0 -3))
