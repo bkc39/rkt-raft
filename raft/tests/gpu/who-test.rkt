@@ -54,6 +54,8 @@
     [(f32vector->device-vector (f32vector 1.0) #:resources (released-resources)) ,released]
     [(f64vector->device-vector (f64vector 1.0) #:resources (released-resources)) ,released]
     [(bytes->device-vector (bytes 0 0 0 0) #:dtype 'int32 #:resources (released-resources)) ,released]
+    [(bytes->device-array (bytes 0 0 0 0) '(1) #:dtype 'int32 #:resources (released-resources))
+     ,released]
     [(array->device-array (array #[1]) #:resources (released-resources)) ,released]
     [(matrix->device-matrix (matrix [[1]]) #:resources (released-resources)) ,released]
     [(matrix->device-vector (matrix [[1]]) #:resources (released-resources)) ,released]))
@@ -70,6 +72,8 @@
      "triplet 0 has row 5, outside [0, 2)"]
     [(bytes->device-vector (bytes 0 0 0 0 0) #:dtype 'int32)
      "5 bytes do not hold a whole number of 4-byte int32 elements"]
+    [(bytes->device-array (bytes 0 0 0 0) '(2) #:dtype 'int32)
+     "int32 elements of shape (2) take 8 bytes from #:start 0, but there are only 4"]
     [(matrix->device-vector (matrix [[1 2] [3 4]]))
      "a 2×2 matrix is neither a row nor a column matrix"]
     [(list*->device-csr-matrix '((1 2) (3))) "row 1 has 1 element, but row 0 has 2: '(3)"]

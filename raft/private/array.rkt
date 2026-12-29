@@ -45,6 +45,7 @@
          numel
          read-all
          read-array
+         reinterpreted
          release-array!
          release-view!
          released-array?
@@ -152,6 +153,9 @@
        (rr-array-contiguous (array-buffer-handle a) (device-array-offset a) source layout view))))
   (view->array handle view))
 
+(define (reinterpreted a dtype)
+  (struct-copy device-array a [dtype dtype]))
+
 (define (await who a)
   (define handle (array-buffer-handle a))
   (for ([pause (in-backoff)]
@@ -166,9 +170,9 @@
   (call/raft who (lambda () (rr-buffer-read (array-buffer-handle a) (byte-offset a first) host)))
   host)
 
-(define (write-array! who a host)
+(define (write-array! who a host [first 0])
   (await who a)
-  (call/raft who (lambda () (rr-buffer-write (array-buffer-handle a) (device-array-offset a) host)))
+  (call/raft who (lambda () (rr-buffer-write (array-buffer-handle a) (byte-offset a first) host)))
   a)
 
 (define (read-all who a)

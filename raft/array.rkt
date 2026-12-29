@@ -16,6 +16,7 @@
                   read-array
                   strides->layout
                   write-array!)
+         (only-in "private/bytes.rkt" download-bytes upload-bytes)
          (only-in "private/csr.rkt"
                   csr-data
                   csr-indices
@@ -39,12 +40,14 @@
          (only-in "private/resources.rkt" define/resources)
          (only-in "private/vector.rkt" read-vector upload-vector))
 
-(provide compare ;; noqa
+(provide bytes->device-array
+         compare ;; noqa
          contiguous
          contiguous?
          csr-data ;; noqa
          csr-indices ;; noqa
          csr-indptr ;; noqa
+         device-array->bytes
          device-array? ;; noqa
          device-csr-matrix ;; noqa
          device-csr-matrix->list* ;; noqa
@@ -156,3 +159,14 @@
   (if (eq? (device-array-dtype v) 'float64)
       (read-array who v (make-flvector n))
       (for/flvector #:length n ([x (in-list (read-vector who v))]) (real->double-flonum x))))
+
+(define/resources (bytes->device-array bytes
+                                       extents
+                                       #:dtype element-type
+                                       #:start [start 0]
+                                       #:resources resources
+                                       #:who who)
+  (upload-bytes who resources element-type extents bytes start))
+
+(define (device-array->bytes a)
+  (download-bytes 'device-array->bytes a))

@@ -47,36 +47,38 @@
                              with-device-resources))
 
 (define array-names
-  '(compare contiguous
-            contiguous?
-            csr-data
-            csr-indices
-            csr-indptr
-            device-array?
-            device-csr-matrix
-            device-csr-matrix->list*
-            device-csr-matrix->triplets
-            device-csr-matrix?
-            device-matrix
-            device-matrix->list*
-            device-matrix?
-            device-vector
-            device-vector->flvector
-            device-vector->list
-            device-vector?
-            dtype
-            flvector->device-vector
-            gather
-            layout
-            list*->device-csr-matrix
-            list*->device-matrix
-            list->device-vector
-            nnz
-            numel
-            select
-            shape
-            strides
-            triplets->device-csr-matrix))
+  '(bytes->device-array compare
+                        contiguous
+                        contiguous?
+                        csr-data
+                        csr-indices
+                        csr-indptr
+                        device-array->bytes
+                        device-array?
+                        device-csr-matrix
+                        device-csr-matrix->list*
+                        device-csr-matrix->triplets
+                        device-csr-matrix?
+                        device-matrix
+                        device-matrix->list*
+                        device-matrix?
+                        device-vector
+                        device-vector->flvector
+                        device-vector->list
+                        device-vector?
+                        dtype
+                        flvector->device-vector
+                        gather
+                        layout
+                        list*->device-csr-matrix
+                        list*->device-matrix
+                        list->device-vector
+                        nnz
+                        numel
+                        select
+                        shape
+                        strides
+                        triplets->device-csr-matrix))
 
 (define compat-names
   '(array->device-array bytes->device-vector
@@ -287,7 +289,8 @@
           symbol<?))
   (check-equal? (names-where (lambda (p) (not (accepts? p '#:resources)))) who-without-resources)
   (check-equal? (names-where (lambda (p) (accepts? p '#:who)))
-                '(array->device-array bytes->device-vector
+                '(array->device-array bytes->device-array
+                                      bytes->device-vector
                                       call-with-release
                                       deposit
                                       device-matrix

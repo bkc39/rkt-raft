@@ -32,6 +32,7 @@
                   read-all
                   read-array
                   write-array!)
+         (only-in "private/bytes.rkt" download-bytes upload-bytes)
          (only-in "private/dtype.rkt" dtype-itemsize dtypes)
          (only-in "private/exn.rkt" raise-raft)
          (only-in "private/foreign/host.rkt"
@@ -239,11 +240,11 @@
                 (bytes-length bs)
                 size
                 element-type))
-  (write-array! who (allocate-array who resources element-type 'row-major (list n)) bs))
+  (upload-bytes who resources element-type (list n) bs 0))
 
 (define (device-vector->bytes v)
-  (match-define (list n) (device-array-shape v))
-  (read-array 'device-vector->bytes v (make-bytes (* n (dtype-itemsize (device-array-dtype v))))))
+  (match-define (list _) (device-array-shape v))
+  (download-bytes 'device-vector->bytes v))
 
 (define (flarray-flonums arr)
   (with-handlers ([exn:fail:contract? (lambda (_) #f)])
