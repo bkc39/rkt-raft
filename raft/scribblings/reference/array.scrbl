@@ -753,7 +753,7 @@ Into flonum code:
 Returns a vector or @tech{row-major} matrix of @racket[shape] whose elements
 are the little-endian bytes from @racket[start], unchanged. Bytes after the
 last element are ignored; too few raise @racket[exn:fail:raft] before anything
-is allocated.
+is allocated. @racket[bytes] must not change until the call returns.
 
 @examples[#:eval ev
 (define packed
@@ -779,7 +779,8 @@ A truncated file:
 
 Returns the elements of @racket[a] in row-major order, little-endian and bit
 for bit. A @tech{column-major} matrix is first copied to a row-major one on
-its device.
+its device, which needs as much device memory again. @racket[a] must not
+change until the call returns.
 
 @examples[#:eval ev
 (device-array->bytes (list*->device-matrix '((1 2) (3 4)) #:dtype 'int32))
