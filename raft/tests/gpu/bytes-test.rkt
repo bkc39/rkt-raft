@@ -1,6 +1,8 @@
 #lang racket/base
 
 (require (only-in racket/match match-define)
+         ;; whole-module: define-runtime-path needs bindings only-in strips
+         racket/runtime-path
          (only-in rackunit check-equal? check-exn check-true)
          (only-in "../../array.rkt"
                   bytes->device-array
@@ -22,10 +24,13 @@
          (only-in "../../private/foreign/memory.rkt" buffer-drop-count)
          (only-in "../../unsafe.rkt" device-array-release! with-release)
          (only-in "../private/collect.rkt" collect-until drain-finalizers! settled-count)
+         (only-in "../private/exit-run.rkt" run-exit-program)
          (only-in "../private/gpu.rkt" test-gpu)
          (only-in "../private/probe.rkt" probe-pool-used test-pools)
          (only-in "../private/raft-error.rkt" check-raft-error)
          (only-in "../private/synced.rkt" synced?))
+
+(define-runtime-path programs "../fixtures/bytes-programs.rktd")
 
 (define MiB (* 1024 1024))
 (define generator (make-pseudo-random-generator))
@@ -267,6 +272,11 @@
     (match-define (list name convert) conversion)
     (define turns (turns-during convert))
     (check-true (>= turns 7) (format "~a: ~a turns" name turns))))
+
+(test-gpu "both directions work in atomic mode, past the first 4 MiB"
+  (for ([name (in-list '(atomic-upload atomic-download))])
+    (define-values (code out lines) (run-exit-program name #:fixture programs))
+    (check-equal? (list code out) '(0 "#t") (format "~a: ~a" name lines))))
 
 (define (stop-by-custodian! custodian _worker)
   (custodian-shutdown-all custodian))

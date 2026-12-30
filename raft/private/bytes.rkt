@@ -1,6 +1,7 @@
 #lang racket/base
 
-(require (only-in racket/match match)
+(require (only-in ffi/unsafe/atomic in-atomic-mode?)
+         (only-in racket/match match)
          (only-in "array.rkt"
                   allocate-array
                   array-buffer-handle
@@ -23,10 +24,11 @@
 (define piece-bytes (* 4 1024 1024))
 
 ;; A piece is copied in atomic mode, and a run of foreign calls uses up too
-;; little of the thread's time slice to be preempted, so each piece yields.
+;; little of the thread's time slice to be preempted, so each piece yields. A
+;; caller already in atomic mode cannot: a yield there ends the process.
 (define (for-pieces size copy)
   (for ([start (in-range 0 size piece-bytes)])
-    (unless (zero? start)
+    (unless (or (zero? start) (in-atomic-mode?))
       (sleep 0))
     (copy start (min piece-bytes (- size start)))))
 
