@@ -1055,7 +1055,10 @@ another device, read arrays only through @tt{view.hpp}, and synchronise the
 handle's stream on every exit. A change to any of them is a new ABI version,
 with the canary changed in the same pull request. Version 2 (#7) is for RAPIDS
 26.12: @tt{sync_guard} takes a @tt{cuda::stream_ref}, where version 1 took an
-@tt{rmm::cuda_stream_view}. Additions at version 1
+@tt{rmm::cuda_stream_view}. A downstream detects version 2 by requiring
+@racketmodname[raft] version 0.4, and must rebuild its library against these
+headers and the RAPIDS 26.12 libraries: @tt{rr_abi_compare} refuses one built
+for version 1. Additions at version 1
 (#22, #32): @tt{rr_deposit}, @tt{RR_MAX_REGIONS}, the @tt{RR_DEPOSIT_*}
 states, @tt{rr_release_fn}, @tt{deposit.hpp}, @racket[deposit],
 @racket[deposit?], @racket[with-deposits], @racket[deposit->list],
