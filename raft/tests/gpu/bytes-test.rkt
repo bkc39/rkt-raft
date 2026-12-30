@@ -185,16 +185,26 @@
      int32
      0
      "int32 elements of shape (4611686018427387904 4) take 73786976294838206464 bytes from #:start 0, but there are only 8")
-    (#"" (9223372036854775808 0)
+    (#""
+     (9223372036854775808 0)
+     int32
+     0
+     "the shape is '(9223372036854775808 0); expected one or two extents, each from 0 to 2^63 - 1")
+    (#"" (-2 -2)
          int32
          0
-         "the shape is '(9223372036854775808 0); expected a list of one or two extents")
-    (#"" (-2 -2) int32 0 "the shape is '(-2 -2); expected a list of one or two extents")
-    (#"1234" (-1) int32 0 "the shape is '(-1); expected a list of one or two extents")
-    (#"1234" (1.0) int32 0 "the shape is '(1.0); expected a list of one or two extents")
-    (#"1234" () int32 0 "the shape is '(); expected a list of one or two extents")
-    (#"1234" (1 1 1) int32 0 "the shape is '(1 1 1); expected a list of one or two extents")
-    (#"1234" 1 int32 0 "the shape is 1; expected a list of one or two extents")
+         "the shape is '(-2 -2); expected one or two extents, each from 0 to 2^63 - 1")
+    (#"1234" (-1) int32 0 "the shape is '(-1); expected one or two extents, each from 0 to 2^63 - 1")
+    (#"1234" (1.0)
+             int32
+             0
+             "the shape is '(1.0); expected one or two extents, each from 0 to 2^63 - 1")
+    (#"1234" () int32 0 "the shape is '(); expected one or two extents, each from 0 to 2^63 - 1")
+    (#"1234" (1 1 1)
+             int32
+             0
+             "the shape is '(1 1 1); expected one or two extents, each from 0 to 2^63 - 1")
+    (#"1234" 1 int32 0 "the shape is 1; expected one or two extents, each from 0 to 2^63 - 1")
     (#"1234" (1) float16 0 "unsupported dtype float16; expected float32, float64, int32 or int64")))
 
 (test-pools "what the bytes cannot fill is refused before the GPU allocates"

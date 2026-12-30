@@ -75,7 +75,11 @@
 (define (require-shape who shape)
   (match shape
     [(or (list (? extent?)) (list (? extent?) (? extent?))) (void)]
-    [_ (raise-raft who 'logic "the shape is ~e; expected a list of one or two extents" shape)]))
+    [_
+     (raise-raft who
+                 'logic
+                 "the shape is ~e; expected one or two extents, each from 0 to 2^63 - 1"
+                 shape)]))
 
 (define (require-held who dtype shape bs start)
   (unless (exact-nonnegative-integer? start)
