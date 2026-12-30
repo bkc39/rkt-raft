@@ -288,6 +288,24 @@
     (define-values (code out lines) (run-exit-program name #:fixture programs))
     (check-equal? (list code out) '(0 "#t") (format "~a: ~a" name lines))))
 
+(define (release-once-allocated a size)
+  (collect-garbage)
+  (define idle (current-memory-use))
+  (thread (lambda ()
+            (let loop ()
+              (when (< (- (current-memory-use) idle) size)
+                (sleep 0)
+                (loop)))
+            (device-array-release! a))))
+
+(test-gpu "an array released midway through its download is refused at the next piece"
+  (define size (* 32 MiB))
+  (define a (bytes->device-array (make-bytes size) (list (quotient size 4)) #:dtype 'float32))
+  (with-release ([_releaser (release-once-allocated a (quotient size 2)) kill-thread])
+    (check-raft-error 'logic
+                      "device-array: used after its release"
+                      (lambda () (device-array->bytes a)))))
+
 (define (stop-by-custodian! custodian _worker)
   (custodian-shutdown-all custodian))
 
@@ -343,6 +361,15 @@
   (drain-finalizers!)
   (define before (settled-count buffer-drop-count))
   (device-array->bytes columns)
+  (check-equal? (- (settled-count buffer-drop-count) before) 1)
+  (check-equal? (layout columns) 'col-major))
+
+(test-gpu "a break midway frees the row-major copy at once, without the collector"
+  (define columns (device-matrix 1024 8192 #:layout 'col-major))
+  (drain-finalizers!)
+  (define before (settled-count buffer-drop-count))
+  (define stopped (stopped-midway (lambda () (device-array->bytes columns)) stop-by-break!))
+  (check-equal? stopped '(#t #t))
   (check-equal? (- (settled-count buffer-drop-count) before) 1)
   (check-equal? (layout columns) 'col-major))
 
