@@ -212,11 +212,12 @@ plans/scoping-plan.md         the approved plan (revision 5), as Markdown
    - A host buffer crosses with its own length: the copy bindings take
      `_host` (`foreign/host.rkt`), an `flvector` or host memory the library
      allocated and sized itself, and compute the byte count from it, so a
-     copy cannot run past the host side; the shim checks the device side. A
-     raw `_pointer` plus a caller-chosen size is not allowed for host memory,
-     and neither is an `f64vector`, whose length `ffi/vector`'s
-     `s:f64vector` struct can forge. An flvector lives in the GC heap, so
-     these calls must stay non-blocking.
+     copy cannot run past the host side; the shim checks the device side. The
+     one size a caller chooses is a `host-slice`'s, checked against the host
+     memory it slices when it is made. A raw `_pointer` plus a caller-chosen
+     size is not allowed for host memory, and neither is an `f64vector`,
+     whose length `ffi/vector`'s `s:f64vector` struct can forge. An flvector
+     lives in the GC heap, so these calls must stay non-blocking.
    - A fallible binding answers its result (or `#t`) on success and `#f` on
      failure, from the `_fun` result expression. The caller wraps it in
      `call/raft` (`raft/private/error.rkt`), which makes the call and reads
@@ -562,7 +563,8 @@ plans/scoping-plan.md         the approved plan (revision 5), as Markdown
   export sets and that `raft` loads no `math/array`).
 - `private/foreign/host.rkt` keeps the FFI's host side in one place: the
   `_host` type (an flvector, a byte string or `host-memory`, each sized by
-  itself), `host-memory`, element access by dtype, and the copies between
+  itself, or a `host-slice` of one, whose range is checked when it is made),
+  `host-memory`, element access by dtype, and the copies between
   `f32vector`s or `f64vector`s and host memory. Every FFI detail
   (pointer types, the `rr_view` cstruct, flvector passing) stays under
   `private/foreign/` for the planned port to `ffi2` (#15).
