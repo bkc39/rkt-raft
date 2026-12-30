@@ -754,9 +754,9 @@ requires it, the loader checks it; `package` refuses a mismatch). raft's
 own `version` moves alone. Tag `v<native version>` to draft a native
 release, `v<raft version>` for a raft-only one. When the two are equal, the
 tag drafts the native release. `draft-tag.sh` refuses any other tag.
-The published 0.3 library is RAFT 26.08 at ABI version 1, which the loader now
-refuses: the next release must bump `native-version` (and the package's
-`version`), and until it does `install-test gpu` fails on the fetched 0.3.
+A change to the RAPIDS pins or the ABI version moves `native-version` (and
+the package's `version`) in the next release: 0.4 is RAFT 26.12 at ABI
+version 2, and its loader refuses the 0.3 library, RAFT 26.08 at version 1.
 `catalog-test`, in
 `manylinux_2_28` with Racket 9.3 and no nix, serves it and raft from a
 directory catalog ahead of the official ones; what it asserts is in
@@ -1364,8 +1364,15 @@ gates' own tests), `no-syntax-rule`, `no-raw-malloc`,
 Frozen at ABI version 2 (`RR_ABI_VERSION`, `raft-abi-version`). L1d froze
 version 1; version 2 (#7) is for RAPIDS 26.12, where RAFT's streams became
 `cuda::stream_ref`, so `sync_guard` takes one and no longer an
-`rmm::cuda_stream_view`. A change to anything in this list is a new ABI
-version, and the k-means canary changes with it in the same pull request:
+`rmm::cuda_stream_view`, and it keeps every addition made at version 1. raft
+0.4 is the first release at version 2, and a downstream detects it with
+`("raft" #:version "0.4")`. A shim built for an earlier raft must be rebuilt
+against 0.4's headers and the RAPIDS 26.12 libraries; `rr_abi_compare`
+refuses it until then. `"0.3"` in a downstream's `deps` is a minimum, so it
+accepts 0.4 and does not protect an old shim.
+
+A change to anything in this list is a new ABI version, and the k-means
+canary changes with it in the same pull request:
 
 - **C:** `rr_view` (152 bytes, its field offsets pinned by
   `tests/c_api_compile_test.c`), `RR_MAX_RANK`, the `RR_DTYPE_*` and
@@ -1435,7 +1442,8 @@ Not part of the ABI:
   package version, detected with `("raft" #:version "0.3")`.
 - **Exact bytes:** `device-array->bytes` and `bytes->device-array` in
   `raft/array`, whose `#:who` makes 18 procedures with the 17 below;
-  versioned with the package version, in the first raft after 0.3.
+  versioned with the package version, detected with
+  `("raft" #:version "0.4")`.
 - **The caller's name (#65):** `#:who` on the 17 procedures of `raft/array`
   and `raft/compat` that take `#:resources` (`deposit`'s, the 18th, is
   above); versioned with the package version, detected with
