@@ -2017,7 +2017,8 @@ since cuSPARSE's error string for it is only "out of memory"). The frozen rule i
 - **Pieces of 4 MiB, with a `(sleep 0)` between them.** A copy is one atomic
   call, and a loop of foreign calls spends almost none of a Racket thread's
   time slice, which counts procedure calls and not time, so without the
-  yield no other thread runs until the last piece. Making the byte string
+  yield no other thread runs until the last piece. In atomic mode there is
+  no yield, which would end the process. Making the byte string
   itself is one uninterruptible step of the Racket runtime (`make-bytes`,
   and the collection it sets off), about 2 s for 1 GiB on the loaded lab
   host; nothing here can divide it.
