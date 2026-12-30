@@ -452,7 +452,8 @@ Summed on the host:
 
 Returns a vector whose storage is @racket[bs], read as @racket[dtype] in the
 machine's byte order. The
-length of @racket[bs] must be a whole number of elements.
+length of @racket[bs] must be a whole number of elements. @racket[bs] must not
+change until the call returns.
 
 @examples[#:eval ev
 (define raw (bytes-append (real->floating-point-bytes 0.5 4)
@@ -484,7 +485,8 @@ A partial element is refused:
 @defproc[(device-vector->bytes [v device-vector?]) bytes?]{
 
 Returns the storage of @racket[v] as a new byte string in the machine's byte
-order: @tt{v.copy_to_host().tobytes()}.
+order: @tt{v.copy_to_host().tobytes()}. @racket[v] must not change until the
+call returns.
 
 @examples[#:eval ev
 (device-vector->bytes (vector->device-vector #(1 2) #:dtype 'int32))

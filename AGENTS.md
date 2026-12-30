@@ -95,6 +95,7 @@ raft/                         the Racket package and collection
   private/{array,dtype,pack,print}.rkt   arrays over buffers, the tables, packing, printing
   private/csr.rkt             device-csr-matrix over three device vectors (#72)
   private/gather.rkt          gather, select and compare (#70)
+  private/bytes.rkt           an array's exact bytes, both ways, in 4 MiB pieces
   scribblings/                the manual: guide/ chapters, reference/ sections, logs/ the
                                 recorded examples
   tests/                      raco tests that need no libraftrkt; tests/gpu/ those that do;
@@ -211,11 +212,12 @@ plans/scoping-plan.md         the approved plan (revision 5), as Markdown
    - A host buffer crosses with its own length: the copy bindings take
      `_host` (`foreign/host.rkt`), an `flvector` or host memory the library
      allocated and sized itself, and compute the byte count from it, so a
-     copy cannot run past the host side; the shim checks the device side. A
-     raw `_pointer` plus a caller-chosen size is not allowed for host memory,
-     and neither is an `f64vector`, whose length `ffi/vector`'s
-     `s:f64vector` struct can forge. An flvector lives in the GC heap, so
-     these calls must stay non-blocking.
+     copy cannot run past the host side; the shim checks the device side. The
+     one size a caller chooses is a `host-slice`'s, checked against the host
+     memory it slices when it is made. A raw `_pointer` plus a caller-chosen
+     size is not allowed for host memory, and neither is an `f64vector`,
+     whose length `ffi/vector`'s `s:f64vector` struct can forge. An flvector
+     lives in the GC heap, so these calls must stay non-blocking.
    - A fallible binding answers its result (or `#t`) on success and `#f` on
      failure, from the `_fun` result expression. The caller wraps it in
      `call/raft` (`raft/private/error.rkt`), which makes the call and reads
@@ -561,7 +563,8 @@ plans/scoping-plan.md         the approved plan (revision 5), as Markdown
   export sets and that `raft` loads no `math/array`).
 - `private/foreign/host.rkt` keeps the FFI's host side in one place: the
   `_host` type (an flvector, a byte string or `host-memory`, each sized by
-  itself), `host-memory`, element access by dtype, and the copies between
+  itself, or a `host-slice` of one, whose range is checked when it is made),
+  `host-memory`, element access by dtype, and the copies between
   `f32vector`s or `f64vector`s and host memory. Every FFI detail
   (pointer types, the `rr_view` cstruct, flvector passing) stays under
   `private/foreign/` for the planned port to `ffi2` (#15).
@@ -595,6 +598,10 @@ plans/scoping-plan.md         the approved plan (revision 5), as Markdown
   and wraps the result's view; `compare` packs its scalar with
   `pack-vector #:exact? #t`, which converts it as an uploaded element is
   converted except that an integer dtype refuses a non-integer.
+- `private/bytes.rkt`: `device-array->bytes`, `bytes->device-array` and
+  `raft/compat`'s two vector forms. Each piece is a `host-slice` of the byte
+  string (`foreign/host.rkt`, which refuses a range outside it), copied by
+  `read-array` or `write-array!` at an element offset.
 - `private/job.rkt`: `define-job` and `job-procedure`, which packs the
   arguments into a block laid out as the C side's `run_job` unpacks it,
   binds each `deposit` parameter's record and submits it in one
@@ -1426,6 +1433,9 @@ Not part of the ABI:
   `raft/array`; their native entry points are internal
   (`src/detail/array_api.h`), in no installed header; versioned with the
   package version, detected with `("raft" #:version "0.3")`.
+- **Exact bytes:** `device-array->bytes` and `bytes->device-array` in
+  `raft/array`, whose `#:who` makes 18 procedures with the 17 below;
+  versioned with the package version, in the first raft after 0.3.
 - **The caller's name (#65):** `#:who` on the 17 procedures of `raft/array`
   and `raft/compat` that take `#:resources` (`deposit`'s, the 18th, is
   above); versioned with the package version, detected with
@@ -1994,3 +2004,27 @@ since cuSPARSE's error string for it is only "out of memory"). The frozen rule i
   and `kc_csr_copy`, so a deposit on other resources is now refused before
   the owner is made: law 16 of `members-test.rkt` counts no canary drop.
 - No new export, layout or signature; the ABI version stays 1.
+
+## Decisions recorded for exact bytes
+
+- **Exact bits, so no float arithmetic.** RAFT's copy between layouts calls
+  cuBLAS `geam` for the float dtypes, which rewrites NaNs (on the lab GPU
+  every `float32` NaN became `7fffffff`, sign lost, and a signalling
+  `float64` NaN a quiet one). `contiguous` does the same. The column-major
+  path describes the same buffer as `int32` or
+  `int64`, which RAFT moves with its own kernel. That path needs device
+  memory for a second copy, freed at the return.
+- **Pieces of 4 MiB, with a `(sleep 0)` between them.** A copy is one atomic
+  call, and a loop of foreign calls spends almost none of a Racket thread's
+  time slice, which counts procedure calls and not time, so without the
+  yield no other thread runs until the last piece. In atomic mode there is
+  no yield, which would end the process. Making the byte string
+  itself is one uninterruptible step of the Racket runtime (`make-bytes`,
+  and the collection it sets off), about 2 s for 1 GiB on the loaded lab
+  host; nothing here can divide it.
+- **Longer input is accepted** (`#:start` reads one array out of a file);
+  shorter input, a shape that is not one or two extents and an extent
+  over int64 are refused in Racket, before the allocation: they are data
+  read from files, not argument kinds (rule 3). The shim refuses the dtype,
+  also before it allocates.
+- **An interrupted upload is left to the finalizer**, as every upload is.

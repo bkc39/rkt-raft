@@ -32,6 +32,7 @@
                     "unsafe.rkt"
                     "private/abi.rkt"
                     "private/array.rkt"
+                    "private/bytes.rkt"
                     "private/csr.rkt"
                     "private/deposit.rkt"
                     "private/dtype.rkt"

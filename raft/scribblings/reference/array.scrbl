@@ -739,6 +739,69 @@ Into flonum code:
 (flsqrt (for/fold ([sum 0.0]) ([x (in-flvector v)]) (fl+ sum (fl* x x))))
 ]}
 
+@defproc[(bytes->device-array [bytes bytes?]
+                              [shape (or/c (list/c exact-nonnegative-integer?)
+                                           (list/c exact-nonnegative-integer?
+                                                   exact-nonnegative-integer?))]
+                              [#:dtype dtype (or/c 'float32 'float64 'int32 'int64)]
+                              [#:start start exact-nonnegative-integer? 0]
+                              [#:resources resources device-resources?
+                                           (current-device-resources)]
+                              [#:who who symbol? 'bytes->device-array])
+         device-array?]{
+
+Returns a vector or @tech{row-major} matrix of @racket[shape] whose elements
+are the little-endian bytes from @racket[start], unchanged. Bytes after the
+last element are ignored; too few raise @racket[exn:fail:raft] before anything
+is allocated. @racket[bytes] must not change until the call returns.
+
+@examples[#:eval ev
+(define packed
+  (apply bytes-append (for/list ([x (in-list '(1.0 2.0 3.0 4.0))])
+                        (real->floating-point-bytes x 4 #f))))
+(bytes->device-array packed '(2 2) #:dtype 'float32)
+]
+
+Past a file's header:
+
+@examples[#:eval ev #:label #f
+(define contents (bytes-append #"MAT1" packed))
+(bytes->device-array contents '(4) #:dtype 'float32 #:start 4)
+]
+
+A truncated file:
+
+@examples[#:eval ev #:label #f
+(eval:error (bytes->device-array (subbytes contents 0 12) '(4) #:dtype 'float32 #:start 4))
+]}
+
+@defproc[(device-array->bytes [a device-array?]) bytes?]{
+
+Returns the elements of @racket[a] in row-major order, little-endian and bit
+for bit. A @tech{column-major} matrix is first copied to a row-major one on
+its device, which needs as much device memory again. @racket[a] must not
+change until the call returns.
+
+@examples[#:eval ev
+(device-array->bytes (list*->device-matrix '((1 2) (3 4)) #:dtype 'int32))
+]
+
+The layout does not change the bytes:
+
+@examples[#:eval ev #:label #f
+(define columns (list*->device-matrix '((1 2) (3 4)) #:dtype 'int32 #:layout 'col-major))
+(device-array->bytes columns)
+]
+
+A NaN keeps its payload:
+
+@examples[#:eval ev #:label #f
+(define tagged-nan (integer->integer-bytes #x7fc12345 4 #f #f))
+(define tagged (bytes->device-array tagged-nan '(1) #:dtype 'float32))
+(device-vector->list tagged)
+(equal? (device-array->bytes tagged) tagged-nan)
+]}
+
 @section[#:tag "ref-array-csr"]{Sparse matrices}
 
 A @deftech{CSR matrix} is a sparse matrix in compressed sparse row form: three

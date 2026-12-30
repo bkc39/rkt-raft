@@ -11,6 +11,7 @@
                   make-ctype
                   malloc
                   memcpy
+                  ptr-add
                   ptr-ref
                   ptr-set!)
          (only-in ffi/vector
@@ -31,23 +32,41 @@
          host-bytes
          host-getter
          host-memory
-         host-setter)
+         host-setter
+         host-slice)
 
 (struct host-memory (pointer bytes) #:omit-define-syntaxes #:constructor-name pointer->host-memory)
 
 (define (host-memory bytes) ;; noqa
   (pointer->host-memory (malloc (max bytes 1) 'atomic-interior) bytes))
 
+(struct host-slice (host start bytes) #:omit-define-syntaxes #:constructor-name host->host-slice)
+
+(define (host-slice host start bytes) ;; noqa
+  (define held (host-bytes host))
+  (unless (<= 0 start (+ start bytes) held)
+    (raise-arguments-error 'host-slice
+                           "the slice is outside the host memory"
+                           "start"
+                           start
+                           "bytes"
+                           bytes
+                           "held"
+                           held))
+  (host->host-slice host start bytes))
+
 (define (host-bytes host)
   (cond
     [(flvector? host) (* 8 (flvector-length host))]
     [(bytes? host) (bytes-length host)]
+    [(host-slice? host) (host-slice-bytes host)]
     [else (host-memory-bytes host)]))
 
 (define (host->pointer host)
   (cond
     [(flvector? host) (flvector->cpointer host)]
     [(bytes? host) host]
+    [(host-slice? host) (ptr-add (host->pointer (host-slice-host host)) (host-slice-start host))]
     [else (host-memory-pointer host)]))
 
 (define _host (make-ctype _gcpointer host->pointer #f))

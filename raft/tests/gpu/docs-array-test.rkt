@@ -10,9 +10,11 @@
          (only-in racket/string string-join string-split)
          (only-in rackunit check-equal? check-exn check-false check-true test-case)
          (only-in "../../main.rkt"
+                  bytes->device-array
                   contiguous
                   contiguous?
                   current-device-resources
+                  device-array->bytes
                   device-array?
                   device-matrix
                   device-matrix->list*
@@ -420,3 +422,26 @@
   (check-equal? (device-matrix->list* m) '((1.0 2.0 3.0) (4.0 5.0 6.0)))
   (check-equal? (flvector->list (device-vector->flvector (list->device-vector '(0.5 1.5))))
                 '(0.5 1.5)))
+
+(test-gpu "array reference: bytes"
+  (define packed
+    (apply bytes-append
+           (for/list ([x (in-list '(1.0 2.0 3.0 4.0))])
+             (real->floating-point-bytes x 4 #f))))
+  (check-equal? (printed (bytes->device-array packed '(2 2) #:dtype 'float32))
+                "#<device-matrix float32[2×2] row-major cuda:0\n [[1.0 2.0]\n  [3.0 4.0]]>")
+  (define contents (bytes-append #"MAT1" packed))
+  (check-equal? (printed (bytes->device-array contents '(4) #:dtype 'float32 #:start 4))
+                "#<device-vector float32[4] cuda:0 [1.0 2.0 3.0 4.0]>")
+  (check-raft-error
+   'logic
+   "bytes->device-array: float32 elements of shape (4) take 16 bytes from #:start 4, but there are only 12"
+   (lambda () (bytes->device-array (subbytes contents 0 12) '(4) #:dtype 'float32 #:start 4)))
+  (for ([order (in-list '(row-major col-major))])
+    (check-equal?
+     (device-array->bytes (list*->device-matrix '((1 2) (3 4)) #:dtype 'int32 #:layout order))
+     #"\1\0\0\0\2\0\0\0\3\0\0\0\4\0\0\0"))
+  (define tagged-nan (integer->integer-bytes #x7fc12345 4 #f #f))
+  (define tagged (bytes->device-array tagged-nan '(1) #:dtype 'float32))
+  (check-equal? (device-vector->list tagged) '(+nan.0))
+  (check-equal? (device-array->bytes tagged) tagged-nan))
